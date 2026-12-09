@@ -24,6 +24,27 @@ export default function GameProfileImageEditor({
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
+  async function removePhoto() {
+    if (busy || !gameSlug) return;
+    if (!confirm('¿Quitar la foto de perfil?')) return;
+    setBusy(true);
+    setMessage('Quitando foto…');
+    try {
+      const response = await fetch('/api/admin/servicios', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slug: gameSlug, imageOnly: true }),
+      });
+      if (!response.ok) throw new Error('No se pudo quitar la foto');
+      setMessage('Foto quitada.');
+      if (onSaved) await onSaved();
+    } catch (error) {
+      setMessage(error.message || 'Error al quitar.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function upload(selectedFile) {
     const response = await fetch('/api/admin/subir', {
       method: 'POST',
@@ -164,6 +185,17 @@ export default function GameProfileImageEditor({
           </p>
         </div>
       </div>
+
+      {image && !file && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={removePhoto}
+          className="mt-3 w-full rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm font-bold text-red-300 disabled:opacity-50"
+        >
+          Quitar foto
+        </button>
+      )}
 
       {file && (
         <button

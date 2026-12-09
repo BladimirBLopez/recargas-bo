@@ -5,10 +5,6 @@ import { MdSportsEsports, MdStorefront, MdImage, MdViewCarousel } from 'react-ic
 
 const GROUPS = [
   [
-    ['/admin/juegos', 'Juegos y precios', MdSportsEsports],
-    ['/admin/servicios', 'Servicios', MdStorefront],
-  ],
-  [
     ['/admin/banners', 'Banner de inicio', MdViewCarousel],
     ['/admin/detalle-banners', 'Banners de juegos', MdImage],
   ],

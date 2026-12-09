@@ -17,7 +17,6 @@ const NAV = [
   ['/admin/pedidos', 'Pedidos', MdReceiptLong],
   ['/admin/pagos', 'Pagos por revisar', MdAccountBalanceWallet],
   ['/admin/juegos', 'Juegos y precios', MdSportsEsports],
-  ['/admin/servicios', 'Servicios', MdStorefront],
   ['/admin/banners', 'Banner de inicio', MdImage],
   ['/admin/detalle-banners', 'Banners de juegos', MdImage],
   ['/admin/ff-descuento', 'Primera recarga FF', MdCampaign],
@@ -27,12 +26,12 @@ const NAV = [
 
 const NAV_GROUPS = [
   { title: 'DÍA A DÍA', items: NAV.slice(0, 3) },
-  { title: 'CATÁLOGO', items: NAV.slice(3, 5) },
-  { title: 'PROMOS', items: NAV.slice(5, 8) },
-  { title: 'NEGOCIO', items: NAV.slice(8) },
+  { title: 'CATÁLOGO', items: NAV.slice(3, 4) },
+  { title: 'PROMOS', items: NAV.slice(4, 7) },
+  { title: 'NEGOCIO', items: NAV.slice(7) },
 ];
 
-const MOBILE_NAV = [NAV[0], NAV[1], NAV[3], NAV[9]];
+const MOBILE_NAV = [NAV[0], NAV[1], NAV[3], NAV[8]];
 
 export default function AdminShell({ children }) {
   const path = usePathname() || '/admin';
