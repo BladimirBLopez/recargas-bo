@@ -95,6 +95,7 @@ export default function Pedidos() {
 
   async function change(o, next) {
     if (next === 'CANCELADO' && !window.confirm('Cancelar el pedido ' + o.code + '?')) return;
+    if (next === 'ENTREGADO' && /^(error|incierto)/.test(String(o.co_status || '')) && !window.confirm('CentralOne NO entregó el pedido ' + o.code + '. ¿Seguro que ya lo entregaste a mano?')) return;
     setErr('');
     setBusy(o.id);
     try {
