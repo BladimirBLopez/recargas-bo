@@ -25,7 +25,7 @@ export async function GET(req) {
     if (c.fallo) return txt('Saldo: ' + saldo + '\nCatalogo: error ' + c.fallo);
     const filas = (c.items || [])
       .filter((i) => rx.test(i.name + ' ' + i.product_family_name))
-      .map((i) => [i.name, i.region, i.reseller_price, i.in_stock ? 'stock' : 'SIN STOCK',
+      .map((i) => [i.name, i.region, i.reseller_price, i.in_stock ? 'stock' : 'SIN STOCK', 'cant=' + (i.available_stock ?? 'null'),
         (i.target_schema || []).map((f) => f.key + (f.options ? '=' + f.options.map((o) => o.value).join('/') : '')).join(',') || 'sin datos',
         i.product_id].join(' | '))
       .sort();
