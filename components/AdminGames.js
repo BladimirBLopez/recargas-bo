@@ -356,6 +356,24 @@ function AddPackage({ slug, onChanged, onError, onNote }) {
   );
 }
 
+function Switch({ on, onChange, disabled, label, color }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      disabled={disabled}
+      onClick={onChange}
+      className="flex w-full items-center justify-between rounded-xl border border-white/10 bg-[#0d2440] px-3 py-2.5 text-sm font-bold text-slate-200 disabled:opacity-40"
+    >
+      <span>{label}</span>
+      <span className={'relative h-6 w-11 rounded-full transition-colors ' + (on ? color : 'bg-slate-600')}>
+        <span className={'absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition-transform ' + (on ? 'translate-x-5' : '')} />
+      </span>
+    </button>
+  );
+}
+
 export default function AdminGames() {
   const [list, setList] = useState(null);
   const [busy, setBusy] = useState('');
@@ -482,31 +500,37 @@ export default function AdminGames() {
                   </div>
                 </div>
               </div>
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                {[
-                  ['publicado', 'Publicado', 'border-emerald-400/50 bg-emerald-400/15 text-emerald-200'],
-                  ['mantenimiento', 'Mantenim.', 'border-amber-400/50 bg-amber-400/15 text-amber-200'],
-                  ['oculto', 'Oculto', 'border-slate-400/50 bg-slate-400/15 text-slate-200'],
-                ].map(([id, label, on]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    disabled={busy === g.slug || (id === 'publicado' && !g.canToggle)}
-                    onClick={() => {
-                      if (g.state === id) return;
-                      if (id === 'oculto' && !confirm('¿Ocultar "' + g.name + '"? No aparecerá en la tienda.')) return;
-                      toggle(g, id);
-                    }}
-                    className={
-                      'rounded-xl border px-2 py-2.5 text-xs font-bold disabled:opacity-40 ' +
-                      (g.state === id ? on : 'border-white/10 bg-[#0d2440] text-slate-400')
-                    }
-                  >
-                    {label}
-                  </button>
-                ))}
+              <div className="mt-3 space-y-2">
+                <Switch
+                  label="Publicado en la tienda"
+                  on={g.state === 'publicado'}
+                  color="bg-emerald-500"
+                  disabled={busy === g.slug || (g.state !== 'publicado' && !g.canToggle)}
+                  onChange={() => toggle(g, g.state === 'publicado' ? 'mantenimiento' : 'publicado')}
+                />
+                <Switch
+                  label="Oculto"
+                  on={g.state === 'oculto'}
+                  color="bg-slate-400"
+                  disabled={busy === g.slug}
+                  onChange={() => {
+                    if (g.state === 'oculto') return toggle(g, 'mantenimiento');
+                    if (!confirm('¿Ocultar "' + g.name + '"? No aparecerá en la tienda.')) return;
+                    toggle(g, 'oculto');
+                  }}
+                />
               </div>
               {!g.canToggle && <p className="mt-2 text-xs text-amber-300">Sin paquetes: agrega uno para poder publicarlo.</p>}
+              {g.custom && (
+                <button
+                  type="button"
+                  disabled={busy === g.slug}
+                  onClick={() => removeGame(g)}
+                  className="mt-3 w-full rounded-xl border border-red-400/40 bg-red-400/10 px-3 py-2.5 text-sm font-bold text-red-200 disabled:opacity-40"
+                >
+                  Eliminar juego
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -573,14 +597,7 @@ export default function AdminGames() {
                   {section === 'estado' && g.custom && (
                     <div className="rounded-xl border border-white/10 bg-[#102B49] p-4">
                       <ServiceForm game={g} onDone={load} />
-                      <button
-                        type="button"
-                        disabled={busy === g.slug}
-                        onClick={() => removeGame(g)}
-                        className="mt-3 w-full rounded-xl border border-red-400/40 bg-red-400/10 px-3 py-2.5 text-sm font-bold text-red-200 disabled:opacity-40"
-                      >
-                        Eliminar juego
-                      </button>
+
                     </div>
                   )}
 
