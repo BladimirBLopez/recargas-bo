@@ -412,6 +412,37 @@ export default function AdminGames() {
     setBusy('');
   }
 
+  async function removeGame(g, force = false) {
+    if (!force && !confirm('¿Eliminar "' + g.name + '" para siempre? Se borran sus paquetes, secciones y foto.')) return;
+    setBusy(g.slug);
+    setErr('');
+    try {
+      const r = await fetch('/api/admin/servicios', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slug: g.slug, force }),
+      });
+      if (r.status === 409) {
+        const d = await r.json().catch(() => ({}));
+        setBusy('');
+        if (confirm('"' + g.name + '" tiene ' + (d.pedidos || 0) + ' pedido(s). ¿Eliminar igual? Los pedidos quedan guardados.')) {
+          return removeGame(g, true);
+        }
+        return;
+      }
+      if (!r.ok) {
+        setErr('No se pudo eliminar (' + r.status + ')');
+        setNote('');
+      } else {
+        setNote('"' + g.name + '" eliminado.');
+      }
+      await load();
+    } catch (e) {
+      setErr('Sin conexión');
+    }
+    setBusy('');
+  }
+
   if (!list) {
     return err ? (
       <div className="rounded-2xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-200">{err}</div>
@@ -542,6 +573,14 @@ export default function AdminGames() {
                   {section === 'estado' && g.custom && (
                     <div className="rounded-xl border border-white/10 bg-[#102B49] p-4">
                       <ServiceForm game={g} onDone={load} />
+                      <button
+                        type="button"
+                        disabled={busy === g.slug}
+                        onClick={() => removeGame(g)}
+                        className="mt-3 w-full rounded-xl border border-red-400/40 bg-red-400/10 px-3 py-2.5 text-sm font-bold text-red-200 disabled:opacity-40"
+                      >
+                        Eliminar juego
+                      </button>
                     </div>
                   )}
 
