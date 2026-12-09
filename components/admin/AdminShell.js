@@ -5,7 +5,7 @@ import ThemeToggle from '@/components/ThemeToggle';
 import { setNames } from '@/components/admin/ui';
 import { usePathname } from 'next/navigation';
 import { MdMenu, MdClose } from 'react-icons/md';
-import { MdDashboard, MdReceiptLong, MdSportsEsports, MdLogout, MdRefresh, MdLock, MdBarChart, MdNotificationsActive, MdNotificationsOff, MdSettings, MdOpenInNew, MdCircle, MdAccountBalanceWallet } from 'react-icons/md';
+import { MdDashboard, MdReceiptLong, MdSportsEsports, MdLogout, MdRefresh, MdLock, MdBarChart, MdNotificationsActive, MdNotificationsOff, MdSettings, MdOpenInNew, MdCircle, MdAccountBalanceWallet, MdStorefront, MdImage, MdCampaign, MdTune } from 'react-icons/md';
 
 const Ctx = createContext({ data: null, reload: () => {}, loading: false });
 export function useAdmin() {
@@ -15,29 +15,24 @@ export function useAdmin() {
 const NAV = [
   ['/admin', 'Inicio', MdDashboard],
   ['/admin/pedidos', 'Pedidos', MdReceiptLong],
-  ['/admin/reportes', 'Reportes', MdBarChart],
-  ['/admin/pagos', 'Pagos', MdAccountBalanceWallet],
+  ['/admin/pagos', 'Pagos por revisar', MdAccountBalanceWallet],
   ['/admin/juegos', 'Juegos y precios', MdSportsEsports],
-  ['/admin/servicios', 'Servicios', MdSportsEsports],
-  ['/admin/banners', 'Banners de portada', MdSettings],
-  ['/admin/detalle-banners', 'Banners de juegos', MdSettings],
-  ['/admin/ajustes', 'Configuración', MdSettings],
-  ['/admin/ff-descuento', 'Descuento Free Fire', MdReceiptLong],
+  ['/admin/servicios', 'Servicios', MdStorefront],
+  ['/admin/banners', 'Banner de inicio', MdImage],
+  ['/admin/detalle-banners', 'Banners de juegos', MdImage],
+  ['/admin/ff-descuento', 'Primera recarga FF', MdCampaign],
+  ['/admin/reportes', 'Reportes', MdBarChart],
+  ['/admin/ajustes', 'Configuración', MdTune],
 ];
 
 const NAV_GROUPS = [
-  { title: 'PRINCIPAL', items: NAV.slice(0, 4) },
-  { title: 'CATÁLOGO', items: NAV.slice(4, 6) },
-  { title: 'CONTENIDO', items: NAV.slice(6, 8) },
-  { title: 'SISTEMA', items: NAV.slice(8) },
+  { title: 'DÍA A DÍA', items: NAV.slice(0, 3) },
+  { title: 'CATÁLOGO', items: NAV.slice(3, 5) },
+  { title: 'PROMOS', items: NAV.slice(5, 8) },
+  { title: 'NEGOCIO', items: NAV.slice(8) },
 ];
 
-const MOBILE_NAV = [
-  NAV[0],
-  NAV[1],
-  NAV[4],
-  NAV[8],
-];
+const MOBILE_NAV = [NAV[0], NAV[1], NAV[3], NAV[9]];
 
 export default function AdminShell({ children }) {
   const path = usePathname() || '/admin';
