@@ -54,7 +54,7 @@ export async function POST(req) {
 
   const m = /^flakito-(RB-[A-Z0-9]{7})$/.exec(String(ev?.order?.idempotency_key || ''));
   if (!m) {
-    await telegram('⚠️ Aviso de Central One sin código de Flakito: ' + name + ' · ' + (ev?.order?.reference_code || '?'));
+    await telegram('⚠️ AVISO DE CENTRAL ONE SIN PEDIDO\n📌 ' + name + ' · ' + (ev?.order?.reference_code || '?') + '\n👉 No tiene código de pedido de la tienda. Revisa el portal si no lo reconoces');
     return json({ ok: true });
   }
   const code = m[1];
@@ -65,14 +65,14 @@ export async function POST(req) {
       const u = await q`UPDATE orders SET status = 'ENTREGADO', co_status = 'delivered'
         WHERE code = ${code} AND status = 'PAGADO' RETURNING id`;
       if (u[0]) {
-        await telegram('🎮 ' + code + ' ENTREGADO por Central One');
+        await telegram('🎮 RECARGA ENTREGADA\n🧾 ' + code + '\n✅ Central One ya la entregó al cliente');
       } else {
         await q`UPDATE orders SET co_status = 'delivered' WHERE code = ${code} AND co_status IS DISTINCT FROM 'delivered'`;
       }
     } else if (name === 'order.failed' || name === 'order.partially_delivered' || name === 'order.refunded') {
       const u = await q`UPDATE orders SET co_status = ${name.replace('order.', '')}
         WHERE code = ${code} AND status = 'PAGADO' AND co_status IS DISTINCT FROM 'delivered' RETURNING id`;
-      if (u[0]) await telegram('⚠️ ' + code + ': Central One avisa ' + name + '. Entrégalo a mano o revisa el portal.');
+      if (u[0]) await telegram('⚠️ ENTREGA CON PROBLEMA\n🧾 ' + code + '\n📌 Central One avisa: ' + ({ failed: 'falló', partially_delivered: 'llegó incompleta', refunded: 'fue devuelta' }[name.replace('order.', '')] || name) + '\n👉 Entrégalo a mano o revisa el portal');
     }
     return json({ ok: true });
   } catch (e) {
