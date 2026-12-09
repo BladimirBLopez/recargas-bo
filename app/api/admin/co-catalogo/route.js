@@ -4,7 +4,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const BASE = 'https://portal.centraloneglobal.com/api/v1';
-const RX = /free.?fire|mobile.?legends|pubg|roblox|entel|blood.?strike|steam|razer/i;
+const RX = /free.?fire|mobile.?legends|pubg|roblox|entel|blood.?strike|steam|razer|arena.?breakout|magic.?chess|fc.?mobile|ea.?fc|call.?of.?duty|cod.?mobile/i;
 const txt = (t, status = 200) => new Response(t, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
 
 async function leer(path, key) {
@@ -15,6 +15,8 @@ async function leer(path, key) {
 
 export async function GET(req) {
   if (!await isAdmin(req)) return txt('no autorizado', 401);
+  const qs = (new URL(req.url).searchParams.get('q') || '').replace(/[^\w\s.|-]/g, '').slice(0, 80);
+  const rx = qs ? new RegExp(qs, 'i') : RX;
   const key = process.env.CO_API_KEY;
   if (!key) return txt('falta CO_API_KEY', 500);
   try {
@@ -22,7 +24,7 @@ export async function GET(req) {
     const saldo = s.fallo ? 'error ' + s.fallo : s.available_balance + ' ' + s.currency;
     if (c.fallo) return txt('Saldo: ' + saldo + '\nCatalogo: error ' + c.fallo);
     const filas = (c.items || [])
-      .filter((i) => RX.test(i.name + ' ' + i.product_family_name))
+      .filter((i) => rx.test(i.name + ' ' + i.product_family_name))
       .map((i) => [i.name, i.region, i.reseller_price, i.in_stock ? 'stock' : 'SIN STOCK',
         (i.target_schema || []).map((f) => f.key + (f.options ? '=' + f.options.map((o) => o.value).join('/') : '')).join(',') || 'sin datos',
         i.product_id].join(' | '))
