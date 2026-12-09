@@ -482,6 +482,22 @@ export default function Checkout({ game }) {
               displayUnit
             ].filter(Boolean).join(' ');
 
+            const stockText = p.stock?.status === 'out'
+              ? 'Agotado'
+              : p.stock?.status === 'quantity'
+              ? p.stock.quantity <= 5
+                ? `Quedan ${p.stock.quantity}`
+                : `${p.stock.quantity} disponibles`
+              : p.stock?.status === 'available'
+              ? 'Disponible'
+              : '';
+
+            const stockClass = p.stock?.status === 'out'
+              ? 'text-red-300'
+              : p.stock?.status === 'quantity' && p.stock.quantity <= 5
+              ? 'text-amber-300'
+              : 'text-emerald-300';
+
             return (
               <button
                 key={p.id}
@@ -508,6 +524,11 @@ export default function Checkout({ game }) {
                   >
                     {displayLabel}
                   </div>
+                  {stockText && (
+                    <div className={`mt-1 text-xs font-semibold ${stockClass}`}>
+                      {stockText}
+                    </div>
+                  )}
                 </div>
                 <div className="mt-auto flex w-full items-center justify-start pt-2">
                   <span className={`${styles.price} font-display font-extrabold`}>Bs {p.price}</span>

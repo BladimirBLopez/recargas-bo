@@ -6,6 +6,7 @@ import GameImg from '@/components/GameImg';
 import GameCard from '@/components/GameCard';
 import { getGame, SITE_NAME } from '@/data/games';
 import { getGames } from '@/lib/games-state';
+import { attachPackageStock } from '@/lib/centralone-stock';
 import { getDetailBanner } from '@/lib/game-detail-banners';
 
 export const dynamic = 'force-dynamic';
@@ -48,6 +49,7 @@ export default async function GamePage({ params }) {
   const all = await getGames();
   const game = all.find((g) => g.slug === slug);
   if (!game || game.maintenance) notFound();
+  const checkoutGame = await attachPackageStock(game);
   const others = all.filter((g) => g.slug !== game.slug && !g.maintenance).slice(0, 4);
   const detail = await getDetailBanner(game.slug);
 
@@ -149,7 +151,7 @@ export default async function GamePage({ params }) {
       </section>
 
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson }} />
-      <Checkout game={game} />
+      <Checkout game={checkoutGame} />
 
       {others.length > 0 && (
         <section className="-mt-24 pb-32">
