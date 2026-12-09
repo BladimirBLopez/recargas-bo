@@ -144,15 +144,17 @@ export default function Checkout({ game }) {
   const id = playerId.trim();
   const idFormatOk = /^\d{8,12}$/.test(id);
   const isML = game.slug === 'mobile-legends';
+  const isMagic = game.slug === 'magic-chess-gogo';
+  const needsZone = isML || isMagic;
   const zoneT = zone.trim();
   const formatOk = isRbx ? /^[A-Za-z0-9_]{3,20}$/.test(id) : isML ? /^\d{5,12}$/.test(id) && /^\d{1,5}$/.test(zoneT) : /^\d{8,12}$/.test(id);
   const mlOk = /^\d{5,12}$/.test(id) && /^\d{1,5}$/.test(zoneT);
   const isPubg = game.slug === 'pubg-mobile';
   const pubgOk = /^\d{7,14}$/.test(id);
   // Cuentas sin nombre verificado: el cliente confirma sus datos antes de comprar.
-  const softUnverified = (isML && mlOk && verif?.state === 'unknown') || (isPubg && pubgOk);
-  const unverifiedTitle = isPubg ? 'Sin verificación automática' : 'No pudimos confirmar el nombre de esta cuenta';
-  const fullId = isML ? `${id} (${zoneT})` : id;
+  const softUnverified = (isML && mlOk && verif?.state === 'unknown') || (isPubg && pubgOk) || (isMagic && mlOk);
+  const unverifiedTitle = (isPubg || isMagic) ? 'Sin verificación automática' : 'No pudimos confirmar el nombre de esta cuenta';
+  const fullId = needsZone ? `${id} (${zoneT})` : id;
 
   useEffect(() => {
     if (!hasVerif || !formatOk) {
@@ -182,7 +184,9 @@ export default function Checkout({ game }) {
     setConfirmed(false);
   }, [id, zoneT]);
 
-  const idReady = isML
+  const idReady = isMagic
+    ? mlOk && confirmed
+    : isML
     ? mlOk && (verif?.state === 'ok' || (softUnverified && confirmed))
     : isPubg
       ? pubgOk && confirmed
@@ -197,7 +201,9 @@ export default function Checkout({ game }) {
     if (tab === 'disc' && !discOn) setTab(sectionTabs[0]?.id || 'rec');
   }, [tab, discOn]);
   const hint = !idReady
-    ? isML
+    ? isMagic
+      ? (mlOk ? 'Confirma tus datos' : 'Escribe tu ID y Zona')
+      : isML
       ? mlOk && verif?.state === 'loading'
         ? 'Verificando tu cuenta…'
         : softUnverified
@@ -255,7 +261,7 @@ export default function Checkout({ game }) {
     <div className="space-y-8 pb-32">
       <Step
         n="1"
-        title={isML ? 'ID de usuario y Zona' : game.idLabel}
+        title={needsZone ? 'ID de usuario y Zona' : game.idLabel}
         action={
           showCard && (
             <button
@@ -273,15 +279,15 @@ export default function Checkout({ game }) {
       >
         <div className="space-y-3">
           {!showCard && (
-            <div className={isML ? 'grid grid-cols-[1fr_7.5rem] gap-3' : ''}>
+            <div className={needsZone ? 'grid grid-cols-[1fr_7.5rem] gap-3' : ''}>
               <input
                 value={playerId}
                 onChange={(e) => setPlayerId(e.target.value)}
-                placeholder={isML ? 'ID de usuario' : game.idLabel}
+                placeholder={needsZone ? 'ID de usuario' : game.idLabel}
                 inputMode={game.kind === 'tarjeta' ? 'text' : 'numeric'}
                 className={inputCls}
               />
-              {isML && (
+              {needsZone && (
                 <input
                   value={zone}
                   onChange={(e) => setZone(e.target.value.replace(/\D/g, '').slice(0, 5))}
@@ -293,14 +299,14 @@ export default function Checkout({ game }) {
             </div>
           )}
           
-          {isML && id !== '' && zoneT !== '' && !mlOk && (
+          {needsZone && id !== '' && zoneT !== '' && !mlOk && (
             <p className="text-sm text-red-400">El ID debe tener solo números (5 a 12 dígitos) y la Zona hasta 5 dígitos.</p>
           )}
-          {!hasVerif && !isPubg && idReady && !showCard && (
+          {!hasVerif && !isPubg && !isMagic && idReady && !showCard && (
             <div className="rounded-2xl border border-l-4 border-white/15 border-l-yellow-300 bg-black p-4 text-sm">
               <p className="text-white/50">Se recargará a:</p>
               <p className="mt-1 font-bold text-white">
-                {game.name} · {isML ? `ID ${id} · Zona ${zoneT}` : `${game.idLabel}: ${id}`}
+                {game.name} · {needsZone ? `ID ${id} · Zona ${zoneT}` : `${game.idLabel}: ${id}`}
               </p>
               {verif?.state === 'unknown' && (
                 <p className="mt-2 text-xs text-yellow-300">No pudimos verificar el nombre ahora. Revisa bien tus datos antes de comprar.</p>
@@ -372,7 +378,7 @@ export default function Checkout({ game }) {
                   : 'Revisa tu ID y tu Zona (el número entre paréntesis en tu perfil): si te equivocas, la recarga va a otra cuenta y no se puede revertir.'}
               </p>
               <p className="mt-2 font-semibold text-white">
-                {game.name} · {isML ? `ID ${id} · Zona ${zoneT}` : `ID ${id}`}
+                {game.name} · {needsZone ? `ID ${id} · Zona ${zoneT}` : `ID ${id}`}
               </p>
               <label className="mt-3 flex cursor-pointer items-start gap-3 text-white">
                 <input
@@ -576,7 +582,7 @@ export default function Checkout({ game }) {
             </p>
           </Acc>
           <Acc title="¿Necesitan mi contraseña?">
-            <p>No. Solo necesitamos tu {isML ? 'ID y Zona' : game.slug === 'roblox' ? 'usuario' : 'ID'}. Nunca te pediremos tu contraseña.</p>
+            <p>No. Solo necesitamos tu {needsZone ? 'ID y Zona' : game.slug === 'roblox' ? 'usuario' : 'ID'}. Nunca te pediremos tu contraseña.</p>
           </Acc>
         </div>
       </section>
