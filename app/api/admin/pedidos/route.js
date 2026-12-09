@@ -44,7 +44,7 @@ export async function GET(req) {
   try {
     const q = sql();
     const [rows, agg, games] = await Promise.all([
-      q`SELECT id, code, game_slug, package_label, price, player_id, nickname, status, co_status, created_at, paid_at
+      q`SELECT id, code, game_slug, package_label, price, player_id, nickname, status, co_status, payment_mode, created_at, paid_at
           FROM orders
           WHERE (${status}::text IS NULL OR status = ${status}::text)
             AND (${closed}::boolean IS NOT TRUE OR status IN ('CANCELADO','EXPIRADO'))

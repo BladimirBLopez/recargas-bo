@@ -113,7 +113,7 @@ export default function Pedidos() {
     setBusy(o.id);
     try {
       const a = await patch(o.id, 'PAGADO');
-      const b = a ? await patch(o.id, 'ENTREGADO') : false;
+      const b = a ? (o.payment_mode === 'AUTOMATICO' ? true : await patch(o.id, 'ENTREGADO')) : false;
       if (!b) setErr('No se pudo completar el pedido ' + o.code);
       await load();
       reload();
