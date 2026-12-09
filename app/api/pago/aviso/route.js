@@ -74,7 +74,7 @@ export async function POST(req) {
       if (upd[0]) {
         await q`UPDATE pagos_recibidos SET status = 'confirmado', order_code = ${o.code} WHERE msg_id = ${msgId}`;
         try { const { entregar } = await import('../../../../lib/centralone.js'); await entregar(o.code); } catch (e) { console.error('entregar error', e?.message || ''); }
-        await telegram('✅ Pago automático Bs ' + amount + ' · ' + o.code + ' pasó a PAGADO\nPanel: ' + origin + '/admin');
+        await telegram('✅ PAGO RECIBIDO\n🧾 ' + o.code + '\n💰 Bs ' + amount + '\n📌 El pedido pasó a PAGADO\n🔗 Panel: ' + origin + '/admin');
         return json({ ok: true, confirmed: o.code });
       }
     }
@@ -82,19 +82,19 @@ export async function POST(req) {
     const state = cands.length > 1 ? 'varios' : 'sin_pedido';
     let msg;
     if (cands.length > 1) {
-      msg = '⚠️ Llegó un pago de Bs ' + amount + ' y hay ' + cands.length + ' pedidos pendientes con ese monto: ' + cands.map((c) => c.code).join(', ') + '. Elige el correcto en Pagos.';
+      msg = '⚠️ PAGO SIN ASIGNAR\n💰 Bs ' + amount + '\n📌 Hay ' + cands.length + ' pedidos pendientes con ese monto: ' + cands.map((c) => c.code).join(', ') + '\n👉 Elige el correcto en Pagos';
     } else {
-      msg = '⚠️ Llegó un pago de Bs ' + amount + ' y no hay pedido pendiente con ese monto.';
+      msg = '⚠️ PAGO SIN PEDIDO\n💰 Bs ' + amount + '\n📌 No hay pedido pendiente con ese monto';
       const dup = await q`SELECT code FROM orders
         WHERE status IN ('PAGADO','ENTREGADO') AND price = ${amount}::numeric
           AND payment_mode = 'AUTOMATICO'
           AND paid_at > ${paidAt}::timestamptz - interval '3 hours'
         ORDER BY id DESC LIMIT 1`;
-      if (dup[0]) msg += ' Posible pago repetido: ' + dup[0].code + ' ya estaba pagado.';
-      msg += ' Revísalo en Pagos.';
+      if (dup[0]) msg += '\n📌 Posible pago repetido: ' + dup[0].code + ' ya estaba pagado';
+      msg += '\n👉 Revísalo en Pagos';
     }
     await q`UPDATE pagos_recibidos SET status = ${state} WHERE msg_id = ${msgId}`;
-    await telegram(msg + '\nPagos: ' + origin + '/admin/pagos');
+    await telegram(msg + '\n🔗 Pagos: ' + origin + '/admin/pagos');
     return json({ ok: true, confirmed: null, state });
   } catch (e) {
     console.error('pago aviso error', e?.code || '', e?.message || '');
