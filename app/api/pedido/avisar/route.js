@@ -38,9 +38,9 @@ export async function POST(req) {
 
     const gameName = (await allGames()).find((g) => g.slug === o.game_slug)?.name || o.game_slug;
     const text =
-      '🔔 ' + o.code + ' · ' + gameName + ' · ' + o.package_label + ' · Bs ' + Number(o.price) +
-      '\nID: ' + o.player_id + (o.nickname ? ' · ' + o.nickname : '') +
-      '\nPanel: ' + new URL(req.url).origin + '/admin';
+      '💬 COMPROBANTE EN CAMINO\n🧾 ' + o.code + '\n🕹 ' + gameName + ' · ' + o.package_label + '\n💰 Bs ' + Number(o.price) +
+      '\n👤 ID: ' + o.player_id + (o.nickname ? ' · ' + o.nickname : '') +
+      '\n📲 Revisa tu WhatsApp y confirma el pago\n🔗 Panel: ' + new URL(req.url).origin + '/admin';
 
     let sent = false;
     try {
