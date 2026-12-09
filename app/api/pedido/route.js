@@ -3,6 +3,7 @@ import { getUser, SESSION_COOKIE } from '../../../lib/auth.js';
 import { limited } from '../../../lib/ratelimit.js';
 import { allGames, maintenanceMap, packageMap, applyPackages } from '../../../lib/games-state.js';
 import { loadPackageSections } from '../../../lib/package-sections.js';
+import { getEvoPackageStock } from '../../../lib/centralone-stock.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -32,6 +33,22 @@ export async function POST(req) {
   const game = base ? applyPackages(base, await packageMap(), true) : null;
   const pkg = game?.packages.find((p) => p.id === body?.packageId);
   if (!game || !pkg || !pkg.active) return json({ error: 'pack_invalido' }, 400);
+
+  // Protección exclusiva de los siete paquetes EVO.
+  if (game.slug === 'free-fire') {
+    const stock = await getEvoPackageStock(pkg.id);
+
+    if (stock.status === 'out') {
+      return json({ error: 'sin_stock' }, 409);
+    }
+
+    if (
+      stock.status === 'unavailable' ||
+      stock.status === 'unlinked'
+    ) {
+      return json({ error: 'stock_no_verificable' }, 503);
+    }
+  }
 
   // Nombre comercial del paquete, incluyendo su bono.
   const packageLabel = (() => {

@@ -490,10 +490,14 @@ export default function Checkout({ game }) {
                 : `${p.stock.quantity} disponibles`
               : p.stock?.status === 'available'
               ? 'Disponible'
+              : p.stock?.status === 'unavailable'
+              ? 'Stock no verificado'
               : '';
 
             const stockClass = p.stock?.status === 'out'
               ? 'text-red-300'
+              : p.stock?.status === 'unavailable'
+              ? 'text-amber-300'
               : p.stock?.status === 'quantity' && p.stock.quantity <= 5
               ? 'text-amber-300'
               : 'text-emerald-300';
@@ -501,9 +505,13 @@ export default function Checkout({ game }) {
             return (
               <button
                 key={p.id}
+                disabled={
+                  p.stock?.status === 'out' ||
+                  p.stock?.status === 'unavailable'
+                }
                 onClick={() => setPkgId(p.id)}
                 aria-pressed={on}
-                className={`relative flex w-full min-w-0 flex-col rounded-2xl border-2 p-3 text-left transition active:scale-95 sm:p-4 ${
+                className={`relative flex w-full min-w-0 flex-col rounded-2xl border-2 p-3 text-left transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:p-4 ${
                   on
                     ? 'border-yellow-300 bg-gradient-to-br from-yellow-300/25 to-yellow-300/5 shadow-[0_0_26px_-4px_rgb(var(--accent)/0.8)]'
                     : p.recommended
