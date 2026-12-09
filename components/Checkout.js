@@ -391,6 +391,12 @@ export default function Checkout({ game }) {
               </label>
             </div>
           )}
+          {game.slug === 'call-of-duty-mobile-india' && (
+            <div className="rounded-2xl border border-yellow-300/40 bg-yellow-300/10 p-4 text-sm text-white/80">
+              <p className="font-bold text-yellow-300">Solo versión India</p>
+              <p className="mt-1">Esta recarga es solo para cuentas de Call of Duty Mobile versión India. Si tu cuenta es de otra versión, la recarga no llegará y no se puede revertir.</p>
+            </div>
+          )}
           {!(showCard && isML) && !softUnverified && (
             <p className="text-xs text-white/50">
               {game.kind === 'tarjeta'
