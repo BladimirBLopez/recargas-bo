@@ -5,6 +5,7 @@ import { MdExpandMore, MdSave, MdRestartAlt, MdImage, MdSettings, MdInventory2 }
 import DetailBannerEditor from './admin/DetailBannerEditor';
 import GameProfileImageEditor from './admin/GameProfileImageEditor';
 import PackageSectionsEditor from './admin/PackageSectionsEditor';
+import ServiceForm from './admin/ServiceForm';
 
 function PackageRow({ p, onChanged, onError, onNote = () => {}, canEdit = false }) {
   const [price, setPrice] = useState(String(p.price));
@@ -424,6 +425,7 @@ export default function AdminGames() {
 
   return (
     <div>
+      <ServiceForm onDone={load} />
       <div className="mb-4 rounded-xl border border-cyan-400/15 bg-[#102B49]/70 px-4 py-3 text-sm font-semibold text-slate-300">
         {activos} publicados · {list.length - activos - ocultos} en mantenimiento · {ocultos} ocultos
       </div>
@@ -467,7 +469,7 @@ export default function AdminGames() {
                   <div className="grid grid-cols-3 gap-2">
                     {[
                       ['paquetes', 'Paquetes', MdInventory2],
-                      ['estado', 'Estado', MdSettings],
+                      ['estado', 'Estado y datos', MdSettings],
                       ['banner', 'Imágenes', MdImage],
                     ].map(([id, label, Icon]) => (
                       <button
@@ -548,7 +550,13 @@ export default function AdminGames() {
                     </div>
                   )}
 
-                                    {section === 'banner' && (
+                                    {section === 'estado' && g.custom && (
+                    <div className="rounded-xl border border-white/10 bg-[#102B49] p-4">
+                      <ServiceForm game={g} onDone={load} />
+                    </div>
+                  )}
+
+                  {section === 'banner' && (
                     <div className="rounded-xl border border-white/10 bg-[#102B49] p-4">
                       <div className="text-sm font-bold text-white">Imágenes del juego</div>
                       <p className="mt-2 text-xs text-slate-400">
