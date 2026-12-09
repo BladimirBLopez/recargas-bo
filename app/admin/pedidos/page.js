@@ -314,6 +314,12 @@ export default function Pedidos() {
                     <span className="text-xs text-white/40">{ago(o.created_at)}</span>
                   </div>
                   <div className="mt-1 truncate text-xs text-slate-400">{pretty(o.game_slug)} · {o.package_label}</div>
+                  {typeof o.co_status === 'string' && o.co_status.startsWith('error') && (
+                    <div className="mt-1 text-xs font-bold text-red-400">⚠ Falló la entrega automática. Entrégalo a mano.</div>
+                  )}
+                  {o.co_status === 'incierto' && (
+                    <div className="mt-1 text-xs font-bold text-amber-300">⚠ Sin respuesta de CentralOne. Revisa el portal antes de repetir.</div>
+                  )}
                 </div>
                 <div className="shrink-0 text-right">
                   <div className="text-base font-bold text-white">{bs(o.price)}</div>
