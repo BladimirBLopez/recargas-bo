@@ -184,6 +184,7 @@ export default function OrderPay({ order, onBack }) {
           code: order.code,
           mode,
           price: mode === 'MANUAL' ? price : null,
+          problema: d?.problema === true,
           error: false,
         });
 
@@ -297,6 +298,7 @@ export default function OrderPay({ order, onBack }) {
   // ---- Pago recibido / entregado ----
   if (OK.includes(status)) {
     const done = status === 'ENTREGADO';
+    const problema = status === 'PAGADO' && paymentInfo.problema === true;
     return (
       <div className="space-y-6 pb-10 text-center">
         <div className="pt-6">
@@ -307,7 +309,9 @@ export default function OrderPay({ order, onBack }) {
           <motion.p {...fade(0.3)} className="mt-2 text-white/70">
             {done
               ? 'Tu recarga ya está en tu cuenta. ¡Gracias por tu compra!'
-              : 'Estamos entregando tu recarga. Te llegará en unos minutos.'}
+              : problema
+                ? 'Recibimos tu pago. Estamos revisando tu pedido y te avisamos en breve. Si tarda, escríbenos por WhatsApp.'
+                : 'Estamos entregando tu recarga. Te llegará en unos minutos.'}
           </motion.p>
           <motion.p {...fade(0.35)} className="mt-1 text-sm text-white/50">
             Código: <span className="font-bold text-yellow-300">{order.code}</span>
@@ -319,6 +323,16 @@ export default function OrderPay({ order, onBack }) {
         <motion.div {...fade(0.5)} className="text-left">
           <Summary order={order} />
         </motion.div>
+        {problema && (
+          <a
+            href={wa(`Hola, ya pagué mi pedido ${order.code} y quiero confirmar mi entrega`)}
+            target="_blank"
+            rel="noreferrer"
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-green-500 py-3.5 font-bold text-white active:scale-95 transition"
+          >
+            <FaWhatsapp size={22} /> Escribir por WhatsApp
+          </a>
+        )}
         <motion.div {...fade(0.6)}>
           <Link href="/" onClick={clear} className={btnMain}>
             Volver al inicio
