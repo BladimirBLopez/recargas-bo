@@ -451,6 +451,31 @@ export default function AdminGames() {
                   </div>
                 </div>
               </div>
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {[
+                  ['publicado', 'Publicado', 'border-emerald-400/50 bg-emerald-400/15 text-emerald-200'],
+                  ['mantenimiento', 'Mantenim.', 'border-amber-400/50 bg-amber-400/15 text-amber-200'],
+                  ['oculto', 'Oculto', 'border-slate-400/50 bg-slate-400/15 text-slate-200'],
+                ].map(([id, label, on]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    disabled={busy === g.slug || (id === 'publicado' && !g.canToggle)}
+                    onClick={() => {
+                      if (g.state === id) return;
+                      if (id === 'oculto' && !confirm('¿Ocultar "' + g.name + '"? No aparecerá en la tienda.')) return;
+                      toggle(g, id);
+                    }}
+                    className={
+                      'rounded-xl border px-2 py-2.5 text-xs font-bold disabled:opacity-40 ' +
+                      (g.state === id ? on : 'border-white/10 bg-[#0d2440] text-slate-400')
+                    }
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {!g.canToggle && <p className="mt-2 text-xs text-amber-300">Sin paquetes: agrega uno para poder publicarlo.</p>}
               <button
                 type="button"
                 onClick={() => {
@@ -466,10 +491,10 @@ export default function AdminGames() {
 
               {isOpen && (
                 <div className="mt-3 space-y-3">
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className={'grid gap-2 ' + (g.custom ? 'grid-cols-3' : 'grid-cols-2')}>
                     {[
                       ['paquetes', 'Paquetes', MdInventory2],
-                      ['estado', 'Estado y datos', MdSettings],
+                      ...(g.custom ? [['estado', 'Datos', MdSettings]] : []),
                       ['banner', 'Imágenes', MdImage],
                     ].map(([id, label, Icon]) => (
                       <button
@@ -514,43 +539,7 @@ export default function AdminGames() {
                     </div>
                   )}
 
-                  {section === 'estado' && (
-                    <div className="rounded-xl border border-white/10 bg-[#102B49] p-4">
-                      <div className="text-sm font-bold text-white">Estado del servicio</div>
-                      <div className="mt-3 grid grid-cols-3 gap-2">
-                        {[
-                          ['publicado', 'Publicado', 'border-emerald-400/50 bg-emerald-400/15 text-emerald-200'],
-                          ['mantenimiento', 'Mantenimiento', 'border-amber-400/50 bg-amber-400/15 text-amber-200'],
-                          ['oculto', 'Oculto', 'border-slate-400/50 bg-slate-400/15 text-slate-200'],
-                        ].map(([id, label, on]) => (
-                          <button
-                            key={id}
-                            type="button"
-                            disabled={busy === g.slug || (id === 'publicado' && !g.canToggle)}
-                            onClick={() => g.state !== id && toggle(g, id)}
-                            className={
-                              'rounded-xl border px-2 py-3 text-xs font-bold disabled:opacity-40 ' +
-                              (g.state === id ? on : 'border-white/10 bg-[#0d2440] text-slate-400')
-                            }
-                          >
-                            {label}
-                          </button>
-                        ))}
-                      </div>
-                      <p className="mt-3 text-xs text-slate-400">
-                        {g.state === 'oculto'
-                          ? 'No aparece en la tienda ni se puede comprar.'
-                          : g.state === 'mantenimiento'
-                          ? 'Pausado: no se puede comprar hasta que lo publiques.'
-                          : 'Visible en la tienda y listo para recibir pedidos.'}
-                      </p>
-                      {!g.canToggle && (
-                        <p className="mt-1 text-xs text-amber-300">Sin paquetes: agrega uno para poder publicarlo.</p>
-                      )}
-                    </div>
-                  )}
-
-                                    {section === 'estado' && g.custom && (
+                  {section === 'estado' && g.custom && (
                     <div className="rounded-xl border border-white/10 bg-[#102B49] p-4">
                       <ServiceForm game={g} onDone={load} />
                     </div>
