@@ -503,17 +503,26 @@ export default function AdminGames() {
               <div className="mt-3">
                 <Switch
                   label="Publicado"
-                  on={g.state === 'publicado'}
+                  on={g.state !== 'oculto'}
                   color="bg-emerald-500"
-                  disabled={busy === g.slug || (g.state !== 'publicado' && !g.canToggle)}
+                  disabled={busy === g.slug || (g.state === 'oculto' && !g.canToggle)}
                   onChange={() => {
-                    if (g.state === 'publicado') {
+                    if (g.state !== 'oculto') {
                       if (!confirm('¿Ocultar "' + g.name + '"? No aparecerá en la tienda.')) return;
                       toggle(g, 'oculto');
                     } else {
                       toggle(g, 'publicado');
                     }
                   }}
+                />
+              </div>
+              <div className="mt-2">
+                <Switch
+                  label="En mantenimiento"
+                  on={g.state === 'mantenimiento'}
+                  color="bg-amber-500"
+                  disabled={busy === g.slug || g.state === 'oculto' || !g.canToggle}
+                  onChange={() => toggle(g, g.state === 'mantenimiento' ? 'publicado' : 'mantenimiento')}
                 />
               </div>
               {!g.canToggle && <p className="mt-2 text-xs text-amber-300">Sin paquetes: agrega uno para poder publicarlo.</p>}
