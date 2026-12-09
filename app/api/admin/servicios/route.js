@@ -2,6 +2,7 @@ import { sql } from '@/lib/db';
 import { isAdmin } from '@/lib/admin';
 import { cldConfig, thumb, destroyImage } from '@/lib/cloudinary';
 import { allGames, imageMap } from '@/lib/games-state';
+import { games } from '@/data/games';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -157,8 +158,23 @@ export async function DELETE(req) {
     if (!body.imageOnly) {
       const cnt = await q`SELECT count(*)::int AS n FROM orders WHERE game_slug = ${slug}`;
       if ((cnt[0]?.n || 0) > 0 && body.force !== true) return json({ error: 'tiene_pedidos', pedidos: cnt[0].n }, 409);
-      const r = await q`DELETE FROM custom_games WHERE slug = ${slug} RETURNING slug, packages`;
+      const fijo = games.find((g) => g.slug === slug);
+      let r = await q`DELETE FROM custom_games WHERE slug = ${slug} RETURNING slug, packages`;
+      if (!r.length && fijo) {
+        await q`INSERT INTO deleted_games (slug) VALUES (${slug}) ON CONFLICT (slug) DO NOTHING`;
+        let extra = [];
+        try {
+          extra = await q`DELETE FROM custom_packages WHERE game_slug = ${slug} RETURNING id`;
+        } catch (e) {}
+        r = [{ slug, packages: [...(fijo.packages || []), ...extra.map((x) => ({ id: x.id }))] }];
+      }
       if (!r.length) return json({ error: 'no_editable' }, 400);
+      try {
+        await q`DELETE FROM co_products WHERE game_slug = ${slug}`;
+      } catch (e) {}
+      try {
+        await q`DELETE FROM package_section_links WHERE game_slug = ${slug}`;
+      } catch (e) {}
       await q`DELETE FROM package_sections
         WHERE game_slug = ${slug}`;
       try {

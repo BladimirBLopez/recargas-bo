@@ -517,7 +517,7 @@ export default function AdminGames() {
                 />
               </div>
               {!g.canToggle && <p className="mt-2 text-xs text-amber-300">Sin paquetes: agrega uno para poder publicarlo.</p>}
-              <div className={'mt-3 grid gap-2 ' + (g.custom ? 'grid-cols-2' : 'grid-cols-1')}>
+              <div className={'mt-3 grid gap-2 grid-cols-2'}>
                 <button
                   type="button"
                   onClick={() => {
@@ -529,7 +529,7 @@ export default function AdminGames() {
                 >
                   Editar
                 </button>
-                {g.custom && (
+                {g.slug && (
                   <button
                     type="button"
                     disabled={busy === g.slug}
