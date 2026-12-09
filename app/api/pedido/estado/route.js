@@ -11,7 +11,7 @@ export async function GET(req) {
   const code = (new URL(req.url).searchParams.get('code') || '').trim().toUpperCase();
   if (!/^RB-[A-Z0-9]{7}$/.test(code)) return json({ error: 'codigo_invalido' }, 400);
   try {
-    const rows = await sql()`SELECT status, payment_mode, price FROM orders WHERE code = ${code}`;
+    const rows = await sql()`SELECT status, payment_mode, price, co_status FROM orders WHERE code = ${code}`;
     if (!rows[0]) return json({ error: 'no_existe' }, 404);
     return json({
       status: rows[0].status,
@@ -19,6 +19,7 @@ export async function GET(req) {
       price: rows[0].payment_mode === 'MANUAL'
         ? Number(rows[0].price)
         : undefined,
+      problema: rows[0].status === 'PAGADO' && /^(error|incierto)/.test(String(rows[0].co_status || '')),
     });
   } catch (e) {
     console.error('estado error', e?.code || '', e?.message || '');
