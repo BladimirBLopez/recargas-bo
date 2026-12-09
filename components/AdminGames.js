@@ -500,52 +500,63 @@ export default function AdminGames() {
                   </div>
                 </div>
               </div>
-              <div className="mt-3 space-y-2">
+              <div className="mt-3">
                 <Switch
-                  label="Publicado en la tienda"
+                  label="Publicado"
                   on={g.state === 'publicado'}
                   color="bg-emerald-500"
                   disabled={busy === g.slug || (g.state !== 'publicado' && !g.canToggle)}
-                  onChange={() => toggle(g, g.state === 'publicado' ? 'mantenimiento' : 'publicado')}
-                />
-                <Switch
-                  label="Oculto"
-                  on={g.state === 'oculto'}
-                  color="bg-slate-400"
-                  disabled={busy === g.slug}
                   onChange={() => {
-                    if (g.state === 'oculto') return toggle(g, 'mantenimiento');
-                    if (!confirm('¿Ocultar "' + g.name + '"? No aparecerá en la tienda.')) return;
-                    toggle(g, 'oculto');
+                    if (g.state === 'publicado') {
+                      if (!confirm('¿Ocultar "' + g.name + '"? No aparecerá en la tienda.')) return;
+                      toggle(g, 'oculto');
+                    } else {
+                      toggle(g, 'publicado');
+                    }
                   }}
                 />
               </div>
               {!g.canToggle && <p className="mt-2 text-xs text-amber-300">Sin paquetes: agrega uno para poder publicarlo.</p>}
-              {g.custom && (
+              <div className={'mt-3 grid gap-2 ' + (g.custom ? 'grid-cols-2' : 'grid-cols-1')}>
                 <button
                   type="button"
-                  disabled={busy === g.slug}
-                  onClick={() => removeGame(g)}
-                  className="mt-3 w-full rounded-xl border border-red-400/40 bg-red-400/10 px-3 py-2.5 text-sm font-bold text-red-200 disabled:opacity-40"
+                  onClick={() => {
+                    setOpen(g.slug);
+                    setSection('paquetes');
+                    setPnote(null);
+                  }}
+                  className="rounded-xl border border-cyan-400/30 bg-[#163554]/70 px-3 py-2.5 text-sm font-bold text-cyan-100"
                 >
-                  Eliminar juego
+                  Editar
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setOpen(isOpen ? '' : g.slug);
-                  setSection('paquetes');
-                  setPnote(null);
-                }}
-                className="mt-3 flex w-full items-center justify-between rounded-xl border border-cyan-400/20 bg-[#163554]/70 px-3 py-3 text-sm font-bold text-cyan-100"
-              >
-                <span>Administrar juego</span>
-                <MdExpandMore className={'text-xl transition ' + (isOpen ? 'rotate-180' : '')} />
-              </button>
+                {g.custom && (
+                  <button
+                    type="button"
+                    disabled={busy === g.slug}
+                    onClick={() => removeGame(g)}
+                    className="rounded-xl border border-red-400/40 bg-red-400/10 px-3 py-2.5 text-sm font-bold text-red-200 disabled:opacity-40"
+                  >
+                    Eliminar
+                  </button>
+                )}
+              </div>
+              
 
               {isOpen && (
-                <div className="mt-3 space-y-3">
+                <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center sm:p-4">
+                  <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-cyan-400/20 bg-[#0B1F36] shadow-2xl sm:rounded-2xl">
+                    <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
+                      <div className="truncate font-extrabold text-white">Editar · {g.name}</div>
+                      <button
+                        type="button"
+                        onClick={() => setOpen('')}
+                        className="shrink-0 rounded-lg border border-white/10 bg-[#102B49] px-3 py-1.5 text-sm font-bold text-slate-200"
+                      >
+                        Cerrar
+                      </button>
+                    </div>
+                    <div className="overflow-y-auto overscroll-contain p-4">
+                      <div className="space-y-3">
                   <div className={'grid gap-2 ' + (g.custom ? 'grid-cols-3' : 'grid-cols-2')}>
                     {[
                       ['paquetes', 'Paquetes', MdInventory2],
@@ -630,6 +641,9 @@ export default function AdminGames() {
                       </div>
                     </div>
                   )}
+                </div>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
