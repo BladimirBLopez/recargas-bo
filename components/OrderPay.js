@@ -474,7 +474,7 @@ export default function OrderPay({ order, onBack }) {
               <ol className="list-decimal space-y-1 pl-5 text-sm text-white/80">
                 <li>Descarga el QR (o escanéalo desde otro celular).</li>
                 <li>
-                  Abre tu banca móvil y paga por <b>Bs {order.price}</b> exactos.
+                  Abre tu banca móvil y paga el monto de tu pedido.
                 </li>
                 <li>Vuelve a esta página: tu pago se confirma solo.</li>
               </ol>
