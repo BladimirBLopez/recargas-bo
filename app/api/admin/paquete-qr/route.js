@@ -29,9 +29,9 @@ export async function PATCH(req) {
   const ff = (await allGames()).find((g) => g.slug === 'free-fire');
   if (!ff?.packages?.some((p) => p.id === id)) return json({ error: 'solo_free_fire' }, 400);
   try {
-    const r = await sql()`UPDATE package_settings SET qr_url = ${url}, updated_at = now()
-      WHERE package_id = ${id} RETURNING package_id`;
-    if (!r.length) return json({ error: 'guarda_el_paquete_primero' }, 409);
+    await sql()`INSERT INTO package_settings (package_id, price, cost, active, qr_url, updated_at)
+      VALUES (${id}, NULL, NULL, true, ${url}, now())
+      ON CONFLICT (package_id) DO UPDATE SET qr_url = EXCLUDED.qr_url, updated_at = now()`;
     return json({ ok: true, qr_url: url });
   } catch (e) {
     console.error('paquete-qr error', e?.code || '', e?.message || '');

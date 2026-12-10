@@ -7,7 +7,7 @@ import GameProfileImageEditor from './admin/GameProfileImageEditor';
 import PackageSectionsEditor from './admin/PackageSectionsEditor';
 import ServiceForm from './admin/ServiceForm';
 
-function PackageRow({ p, onChanged, onError, onNote = () => {}, canEdit = false }) {
+function PackageRow({ p, slug = '', onChanged, onError, onNote = () => {}, canEdit = false }) {
   const [price, setPrice] = useState(String(p.price));
   const [cost, setCost] = useState(p.cost === null ? '' : String(p.cost));
   const [active, setActive] = useState(p.active);
@@ -16,6 +16,65 @@ function PackageRow({ p, onChanged, onError, onNote = () => {}, canEdit = false 
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [askDel, setAskDel] = useState(false);
+  const [qrBusy, setQrBusy] = useState(false);
+
+  async function saveQr(url) {
+    const r = await fetch('/api/admin/paquete-qr', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: p.id, qr_url: url }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'No se pudo guardar el QR');
+  }
+
+  async function uploadQr(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!['image/png', 'image/jpeg'].includes(file.type)) { onError('QR: solo PNG o JPG'); return; }
+    if (file.size > 5 * 1024 * 1024) { onError('QR: máximo 5 MB'); return; }
+    setQrBusy(true);
+    onError('');
+    try {
+      const s = await fetch('/api/admin/subir', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ folder: 'ffqr' }),
+      });
+      const sd = await s.json();
+      if (!s.ok) throw new Error(sd.error || 'Error al autorizar subida');
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('api_key', sd.apiKey);
+      fd.append('timestamp', sd.timestamp);
+      fd.append('asset_folder', sd.folder);
+      fd.append('public_id_prefix', sd.folder);
+      fd.append('signature', sd.signature);
+      const u = await fetch('https://api.cloudinary.com/v1_1/' + sd.cloudName + '/image/upload', { method: 'POST', body: fd });
+      const ud = await u.json();
+      if (!u.ok) throw new Error(ud.error?.message || 'Error al subir QR');
+      await saveQr(ud.secure_url);
+      onChanged();
+    } catch (err) {
+      onError(err.message || 'Error al subir QR');
+    } finally {
+      setQrBusy(false);
+    }
+  }
+
+  async function removeQr() {
+    setQrBusy(true);
+    onError('');
+    try {
+      await saveQr(null);
+      onChanged();
+    } catch (err) {
+      onError(err.message || 'No se pudo quitar el QR');
+    } finally {
+      setQrBusy(false);
+    }
+  }
 
   useEffect(() => {
     setPrice(String(p.price));
@@ -183,6 +242,26 @@ function PackageRow({ p, onChanged, onError, onNote = () => {}, canEdit = false 
         Bono (opcional, máx. 24 letras)
         <input type="text" maxLength={24} value={bonus} onChange={(e) => setBonus(e.target.value)} placeholder="Ej: +10" className={inp} />
       </label>
+      {slug === 'free-fire' && (
+        <div className="mt-3 flex items-center gap-3 rounded-xl border border-white/10 p-2.5">
+          {p.qr_url ? (
+            <img src={p.qr_url} alt="QR del paquete" className="h-14 w-14 rounded-lg bg-white object-contain" />
+          ) : (
+            <div className="grid h-14 w-14 place-items-center rounded-lg bg-white/5 text-[10px] text-white/40">Sin QR</div>
+          )}
+          <div className="flex flex-1 flex-wrap gap-2">
+            <label className="cursor-pointer rounded-xl bg-white/10 px-3 py-2 text-xs font-bold active:scale-95">
+              {qrBusy ? 'Subiendo…' : p.qr_url ? 'Cambiar QR' : 'Subir QR'}
+              <input type="file" accept="image/png,image/jpeg" className="hidden" disabled={qrBusy} onChange={uploadQr} />
+            </label>
+            {p.qr_url && (
+              <button disabled={qrBusy} onClick={removeQr} className="rounded-xl bg-red-500/20 px-3 py-2 text-xs font-bold text-red-200 disabled:opacity-50">
+                Quitar
+              </button>
+            )}
+          </div>
+        </div>
+      )}
       {gan !== null && (
         <div className={'mt-2 text-xs font-semibold ' + (gan >= 0 ? 'text-emerald-300' : 'text-red-300')}>
           Ganancia: Bs {Math.round(gan * 100) / 100}
@@ -601,7 +680,7 @@ export default function AdminGames() {
                         game={g}
                         onChanged={load}
                         renderPackage={(p) => (
-                        <PackageRow
+                        <PackageRow slug={g.slug}
                           key={p.id}
                           p={p}
                           onChanged={load}
