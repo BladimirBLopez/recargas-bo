@@ -255,7 +255,14 @@ export default function Checkout({ game }) {
     }
   }
 
-  if (order) return <OrderPay order={order} onBack={() => setOrder(null)} />;
+  if (order) {
+    return (
+      <>
+        <style>{'#mas-juegos{display:none}'}</style>
+        <OrderPay order={order} onBack={() => setOrder(null)} />
+      </>
+    );
+  }
 
   return (
     <div className="space-y-8 pb-32">

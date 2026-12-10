@@ -154,7 +154,7 @@ export default async function GamePage({ params }) {
       <Checkout game={checkoutGame} />
 
       {others.length > 0 && (
-        <section className="-mt-24 pb-32">
+        <section id="mas-juegos" className="-mt-24 pb-32">
           <h2 className="mb-4 flex items-center gap-3 font-display text-xl font-extrabold uppercase italic">
             <span className="h-6 w-1.5 rounded-full bg-yellow-300" />
             También te puede interesar
