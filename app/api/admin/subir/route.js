@@ -4,7 +4,7 @@ import { cldConfig, signParams } from '@/lib/cloudinary';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const FOLDERS = { banners: 'recargas-bo/banners', games: 'recargas-bo/games', payments: 'recargas-bo/payments' };
+const FOLDERS = { banners: 'recargas-bo/banners', games: 'recargas-bo/games', payments: 'recargas-bo/payments', ffqr: 'recargas-bo/payments/ff' };
 
 function json(body, status = 200) {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
