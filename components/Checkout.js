@@ -136,7 +136,7 @@ export default function Checkout({ game }) {
   const list = sectionTabs.find(
     s => s.id === active
   )?.packages || [];
-  const shown = all ? list : list.slice(0, PAGE);
+  const shown = list;
 
   const isFF = game.slug === 'free-fire';
   const isRbx = game.slug === 'roblox';
@@ -553,15 +553,6 @@ export default function Checkout({ game }) {
           })}
         </div>
 
-        {!discTab && list.length > PAGE && (
-          <button
-            onClick={() => setAll(!all)}
-            className="mx-auto mt-5 flex items-center gap-1 font-semibold text-yellow-300"
-          >
-            {all ? 'Ver menos' : 'Ver más'}
-            <MdKeyboardArrowDown size={22} className={all ? 'rotate-180' : ''} />
-          </button>
-        )}
       </Step>
 
       <Step n="3" title="Método de pago">
