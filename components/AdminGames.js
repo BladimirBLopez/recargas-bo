@@ -242,7 +242,7 @@ function PackageRow({ p, slug = '', onChanged, onError, onNote = () => {}, canEd
         Bono (opcional, máx. 24 letras)
         <input type="text" maxLength={24} value={bonus} onChange={(e) => setBonus(e.target.value)} placeholder="Ej: +10" className={inp} />
       </label>
-      {slug === 'free-fire' && (
+      {(
         <div className="mt-3 flex items-center gap-3 rounded-xl border border-white/10 p-2.5">
           {p.qr_url ? (
             <img src={p.qr_url} alt="QR del paquete" className="h-14 w-14 rounded-lg bg-white object-contain" />

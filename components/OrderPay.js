@@ -234,8 +234,8 @@ export default function OrderPay({ order, onBack }) {
   };
 
   const { whatsapp, payment_qr } = useSettings();
-  const ffQr = order.slug === 'free-fire' ? '/api/pago/qr?code=' + encodeURIComponent(order.code) : null;
-  const qrUrl = ffQr || payment_qr || '/qr-pago.png';
+  const pkgQr = '/api/pago/qr?code=' + encodeURIComponent(order.code);
+  const qrUrl = pkgQr || payment_qr || '/qr-pago.png';
 
   // Baja al monto y al QR al entrar a la etapa de pago.
   useEffect(() => {
@@ -407,7 +407,7 @@ export default function OrderPay({ order, onBack }) {
 
         <div>
           <h2 className="font-display text-3xl font-bold">
-            Pago manual Free Fire
+            Pago manual
           </h2>
           <p className="text-sm text-white/60">
             Pedido: {order.code}
@@ -481,7 +481,7 @@ export default function OrderPay({ order, onBack }) {
               <div id="pay-amount" className="scroll-mt-24 mx-auto w-64 max-w-full rounded-2xl bg-white p-3 shadow-[0_0_40px_-8px_rgb(var(--accent)/0.7)]">
                 <img src={qrUrl} alt="QR de pago" className="h-auto w-full" onError={(e) => { if (!e.currentTarget.src.endsWith("/qr-pago.png")) e.currentTarget.src = "/qr-pago.png"; }} />
               </div>
-              <a href={ffQr || "/api/pago/qr"} download="qr-pago.png" className={btnMain}>
+              <a href={pkgQr || "/api/pago/qr"} download="qr-pago.png" className={btnMain}>
                 <MdFileDownload size={22} /> Descargar QR
               </a>
               <p className="text-center text-xs text-white/40">

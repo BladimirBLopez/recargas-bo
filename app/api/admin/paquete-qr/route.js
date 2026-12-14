@@ -18,7 +18,7 @@ function okUrl(u) {
   }
 }
 
-// Guarda (o quita con qr_url: null) el QR propio de un paquete de Free Fire.
+// Guarda (o quita con qr_url: null) el QR propio de un paquete de cualquier juego.
 export async function PATCH(req) {
   if (!await isAdmin(req)) return json({ error: 'no_autorizado' }, 401);
   let body = null;
@@ -26,8 +26,8 @@ export async function PATCH(req) {
   const id = String(body?.id || '');
   const url = body?.qr_url === null ? null : String(body?.qr_url || '');
   if (url !== null && !okUrl(url)) return json({ error: 'qr_invalido' }, 400);
-  const ff = (await allGames()).find((g) => g.slug === 'free-fire');
-  if (!ff?.packages?.some((p) => p.id === id)) return json({ error: 'solo_free_fire' }, 400);
+  const allG = await allGames();
+  if (!allG.some((g) => (g.packages || []).some((p) => p.id === id))) return json({ error: 'paquete_invalido' }, 400);
   try {
     await sql()`INSERT INTO package_settings (package_id, price, cost, active, qr_url, updated_at)
       VALUES (${id}, NULL, NULL, true, ${url}, now())

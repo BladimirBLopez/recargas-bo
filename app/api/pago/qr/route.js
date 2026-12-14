@@ -22,13 +22,13 @@ function okHost(u) {
   }
 }
 
-// QR propio del paquete: solo Free Fire, decidido en el servidor por el código del pedido.
+// QR propio del paquete: cualquier juego, decidido en el servidor por el código del pedido.
 async function packageQr(code) {
   if (!/^RB-[A-Z0-9]{3,12}$/i.test(code)) return null;
   try {
     const r = await sql()`SELECT s.qr_url FROM orders o
       JOIN package_settings s ON s.package_id = o.package_id
-      WHERE o.code = ${code} AND o.game_slug = 'free-fire' LIMIT 1`;
+      WHERE o.code = ${code} LIMIT 1`;
     const u = r[0]?.qr_url;
     return u && okHost(u) ? u : null;
   } catch {
