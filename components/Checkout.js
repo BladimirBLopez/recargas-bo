@@ -11,6 +11,7 @@ import {
 } from 'react-icons/md';
 import { motion } from 'framer-motion';
 import OrderPay from '@/components/OrderPay';
+import GameImg from '@/components/GameImg';
 import FFDiscountOffer from '@/components/FFDiscountOffer';
 import styles from './CheckoutPackages.module.css';
 
@@ -144,6 +145,7 @@ export default function Checkout({ game }) {
   const id = playerId.trim();
   const idFormatOk = /^\d{8,12}$/.test(id);
   const isML = game.slug === 'mobile-legends';
+  const useArtworkCards = !isFF && !isML;
   const isMagic = game.slug === 'magic-chess-gogo';
   const needsZone = isML || isMagic;
   const zoneT = zone.trim();
@@ -476,7 +478,7 @@ export default function Checkout({ game }) {
           </div>
         )}
 
-        <div className={styles.cards}>
+        <div className={`${styles.cards} ${useArtworkCards ? styles.artCards : ""}`}>
           {(discTab ? [] : shown).map((p) => {
             const { big, unit, num } = parse(p.label);
             const on = pkgId === p.id;
@@ -518,36 +520,81 @@ export default function Checkout({ game }) {
                 }
                 onClick={() => setPkgId(p.id)}
                 aria-pressed={on}
-                className={`relative flex w-full min-w-0 flex-col rounded-2xl border-2 p-3 text-left transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:p-4 ${
-                  on
-                    ? 'border-yellow-300 bg-gradient-to-br from-yellow-300/25 to-yellow-300/5 shadow-[0_0_26px_-4px_rgb(var(--accent)/0.8)]'
-                    : p.recommended
-                    ? 'border-yellow-300/40 bg-zinc-950'
-                    : 'border-white/10 bg-zinc-950 motion-safe:hover:-translate-y-0.5 hover:border-yellow-300/50'
+                className={`relative w-full min-w-0 border-2 text-left transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 ${
+                  useArtworkCards
+                    ? `${styles.artCard} ${p.recommended ? styles.artCardRecommended : ''}`
+                    : `flex flex-col rounded-2xl p-3 sm:p-4 ${
+                        on
+                          ? 'border-yellow-300 bg-gradient-to-br from-yellow-300/25 to-yellow-300/5 shadow-[0_0_26px_-4px_rgb(var(--accent)/0.8)]'
+                          : p.recommended
+                          ? 'border-yellow-300/40 bg-zinc-950'
+                          : 'border-white/10 bg-zinc-950 motion-safe:hover:-translate-y-0.5 hover:border-yellow-300/50'
+                      }`
                 }`}
               >
-                {p.recommended && (
-                  <span className="absolute -top-px right-3 rounded-b-lg bg-yellow-300 px-2 py-0.5 text-[10px] font-bold text-black">
-                    RECOMENDADO
-                  </span>
-                )}
-                <div className="w-full min-w-0">
-                  <div
-                    className={`${styles.packageTitle} font-display font-extrabold leading-tight uppercase text-white`}
-                    title={displayLabel}
-                    aria-label={displayLabel}
-                  >
-                    {displayLabel}
-                  </div>
-                  {stockText && (
-                    <div className={`mt-1 text-xs font-semibold ${stockClass}`}>
-                      {stockText}
+                {useArtworkCards ? (
+                  <>
+                    <div className={styles.artCardVisual} aria-hidden="true">
+                      <GameImg game={game} className={styles.artCardImage} />
                     </div>
-                  )}
-                </div>
-                <div className="mt-auto flex w-full items-center justify-start pt-2">
-                  <span className={`${styles.price} font-display font-extrabold`}>Bs {p.price}</span>
-                </div>
+
+                    <div className={styles.artCardContent}>
+                      <div
+                        className={styles.artCardTitle}
+                        title={displayLabel}
+                        aria-label={displayLabel}
+                      >
+                        {displayLabel}
+                      </div>
+
+                      {stockText && (
+                        <div className={`mt-1 text-xs font-semibold ${stockClass}`}>
+                          {stockText}
+                        </div>
+                      )}
+
+                      <div className={styles.artCardPrice}>
+                        <small>Bs</small> {p.price}
+                      </div>
+                    </div>
+
+                    {p.recommended && (
+                      <span className={styles.artCardBadge}>
+                        POPULAR
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {p.recommended && (
+                      <span className="absolute -top-px right-3 rounded-b-lg bg-yellow-300 px-2 py-0.5 text-[10px] font-bold text-black">
+                        RECOMENDADO
+                      </span>
+                    )}
+
+                    <div className="w-full min-w-0">
+                      <div
+                        className={`${styles.packageTitle} font-display font-extrabold leading-tight uppercase text-white`}
+                        title={displayLabel}
+                        aria-label={displayLabel}
+                      >
+                        {displayLabel}
+                      </div>
+
+                      {stockText && (
+                        <div className={`mt-1 text-xs font-semibold ${stockClass}`}>
+                          {stockText}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mt-auto flex w-full items-center justify-start pt-2">
+                      <span className={`${styles.price} font-display font-extrabold`}>
+                        Bs {p.price}
+                      </span>
+                    </div>
+                  </>
+                )}
               </button>
             );
           })}
