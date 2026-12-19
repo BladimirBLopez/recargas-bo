@@ -538,7 +538,13 @@ export default function Checkout({ game }) {
                   <>
                     <div className={styles.artCardVisual} aria-hidden="true">
                       {isFF ? (
-                        <span className={styles.artCardGem} style={{ fontSize: gemSize }}>💎</span>
+                        gemN > 0 ? (
+                          <span className={styles.artCardGem}>
+                            <img src={`/games/gem-${gemN >= 6160 ? 6 : gemN >= 2398 ? 5 : gemN >= 572 ? 3 : gemN >= 341 ? 2 : 1}.png`} alt="" className={styles.artCardGemImg} />
+                          </span>
+                        ) : (
+                          <span className={styles.artCardGem} style={{ fontSize: gemSize }}>💎</span>
+                        )
                       ) : (
                         <GameImg game={game} className={styles.artCardImage} />
                       )}

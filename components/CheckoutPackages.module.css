@@ -210,6 +210,14 @@
   filter: drop-shadow(0 0 8px rgba(56, 189, 248, .45));
 }
 
+.artCardGemImg {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 78%;
+  object-fit: contain;
+}
+
 .artCardVisual::after {
   content: none;
 }
