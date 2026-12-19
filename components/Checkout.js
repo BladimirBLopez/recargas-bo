@@ -145,7 +145,7 @@ export default function Checkout({ game }) {
   const id = playerId.trim();
   const idFormatOk = /^\d{8,12}$/.test(id);
   const isML = game.slug === 'mobile-legends';
-  const useArtworkCards = !isFF && !isML;
+  const useArtworkCards = !isML;
   const isMagic = game.slug === 'magic-chess-gogo';
   const needsZone = isML || isMagic;
   const zoneT = zone.trim();
@@ -482,6 +482,8 @@ export default function Checkout({ game }) {
           {(discTab ? [] : shown).map((p) => {
             const { big, unit, num } = parse(p.label);
             const on = pkgId === p.id;
+            const gemN = parseInt(String(big).replace(/\D/g, ''), 10) || 0;
+            const gemSize = gemN >= 2000 ? 62 : gemN >= 500 ? 50 : gemN >= 300 ? 42 : 34;
             const bonusText = p.bonus ? String(p.bonus).replace(/^\+?\s*/, '+ ').replace(/\s+/g, ' ').trim().toUpperCase() : '';
             const displayUnit = isFF && bonusText && num
               ? ''
@@ -535,7 +537,11 @@ export default function Checkout({ game }) {
                 {useArtworkCards ? (
                   <>
                     <div className={styles.artCardVisual} aria-hidden="true">
-                      <GameImg game={game} className={styles.artCardImage} />
+                      {isFF ? (
+                        <span className={styles.artCardGem} style={{ fontSize: gemSize }}>💎</span>
+                      ) : (
+                        <GameImg game={game} className={styles.artCardImage} />
+                      )}
                     </div>
 
                     <div className={styles.artCardContent}>
