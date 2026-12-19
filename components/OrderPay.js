@@ -174,6 +174,10 @@ export default function OrderPay({ order, onBack }) {
   const [status, setStatus] = useState('PENDIENTE');
   const [late, setLate] = useState(false);
   const [returned, setReturned] = useState(false);
+  const [method, setMethod] = useState('bank');
+  const [usdt, setUsdt] = useState(null);
+  const [usdtErr, setUsdtErr] = useState(null);
+  const [now, setNow] = useState(Date.now());
   const [paymentInfo, setPaymentInfoRaw] = useState({
     code: null,
     mode: null,
@@ -290,6 +294,25 @@ export default function OrderPay({ order, onBack }) {
     onBack();
   };
 
+  useEffect(() => {
+    if (method !== 'usdt' || usdt || usdtErr) return;
+    let stop = false;
+    fetch('/api/pago/usdt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: order.code }) })
+      .then((r) => r.json().then((d) => ({ ok: r.ok, d })))
+      .then(({ ok, d }) => {
+        if (stop) return;
+        if (ok && d?.address) { setNow(Date.now()); setUsdt(d); } else setUsdtErr(d?.error || 'error');
+      })
+      .catch(() => { if (!stop) setUsdtErr('error'); });
+    return () => { stop = true; };
+  }, [method, usdt, usdtErr, order.code]);
+  useEffect(() => {
+    if (!usdt) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [usdt]);
+  const usdtLeft = usdt ? usdt.expiresAt - now : 0;
+  const copy = (v) => { try { navigator.clipboard.writeText(String(v)); } catch (e) {} };
   const { whatsapp, payment_qr } = useSettings();
   const pkgQr = '/api/pago/qr?code=' + encodeURIComponent(order.code);
   const qrUrl = pkgQr || payment_qr || '/qr-pago.png';
@@ -527,7 +550,49 @@ export default function OrderPay({ order, onBack }) {
             transition={{ duration: 0.25 }}
             className="space-y-6"
           >
-            <div className="space-y-4 rounded-3xl border border-white/10 bg-zinc-950/80 p-5">
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setMethod('bank')} className={'rounded-2xl border px-3 py-3 text-sm font-bold ' + (method === 'bank' ? 'border-yellow-300 bg-yellow-300/10 text-yellow-300' : 'border-white/10 text-white/60')}>QR bancario</button>
+              <button type="button" onClick={() => setMethod('usdt')} className={'rounded-2xl border px-3 py-3 text-sm font-bold ' + (method === 'usdt' ? 'border-yellow-300 bg-yellow-300/10 text-yellow-300' : 'border-white/10 text-white/60')}>USDT (TRC20)</button>
+            </div>
+            {method === 'usdt' && (
+              <div className="space-y-4 rounded-3xl border border-white/10 bg-zinc-950/80 p-5 text-sm text-white/80">
+                {usdtErr ? (
+                  <div className="space-y-3 text-center">
+                    <p>{usdtErr === 'usdt_no_configurado' ? 'El pago con USDT no está disponible por ahora. Usa el QR bancario.' : 'No se pudo preparar el pago con USDT.'}</p>
+                    {usdtErr !== 'usdt_no_configurado' && (
+                      <button type="button" onClick={() => setUsdtErr(null)} className="rounded-xl border border-white/20 px-4 py-2 font-bold">Reintentar</button>
+                    )}
+                  </div>
+                ) : !usdt ? (
+                  <p className="text-center text-white/60">Preparando tu pago…</p>
+                ) : usdtLeft <= 0 ? (
+                  <div className="space-y-3 text-center">
+                    <p>Este pago expiró. No envíes USDT a esta dirección.</p>
+                    <button type="button" onClick={() => { setUsdt(null); setUsdtErr(null); }} className="rounded-xl border border-white/20 px-4 py-2 font-bold">Generar otro pago</button>
+                  </div>
+                ) : (
+                  <>
+                    <p className="rounded-2xl border border-yellow-300/40 bg-yellow-300/10 p-3 font-bold text-yellow-300">
+                      Envía solo USDT por la red TRON (TRC20) y el monto EXACTO. Otra red u otro monto no se confirma solo.
+                    </p>
+                    <div>
+                      <p className="text-xs text-white/50">Monto exacto</p>
+                      <p className="text-3xl font-extrabold text-yellow-300">{usdt.amountUsdt} USDT</p>
+                      <button type="button" onClick={() => copy(usdt.amountUsdt)} className="mt-1 text-xs font-bold underline">Copiar monto</button>
+                    </div>
+                    <div>
+                      <p className="text-xs text-white/50">Dirección ({usdt.network})</p>
+                      <p className="break-all font-mono text-xs">{usdt.address}</p>
+                      <button type="button" onClick={() => copy(usdt.address)} className="mt-1 text-xs font-bold underline">Copiar dirección</button>
+                    </div>
+                    <p className="text-center text-xs text-white/60">
+                      Tiempo para pagar: {Math.floor(usdtLeft / 60000)}:{String(Math.floor((usdtLeft % 60000) / 1000)).padStart(2, '0')}
+                    </p>
+                  </>
+                )}
+              </div>
+            )}
+            <div className={'space-y-4 rounded-3xl border border-white/10 bg-zinc-950/80 p-5' + (method === 'usdt' ? ' hidden' : '')}>
               <ol className="list-decimal space-y-1 pl-5 text-sm text-white/80">
                 <li>Descarga el QR (o escanéalo desde otro celular).</li>
                 <li>
