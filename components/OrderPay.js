@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MdArrowBack, MdFileDownload, MdCheckCircle, MdError } from 'react-icons/md';
+import { MdArrowBack, MdFileDownload, MdCheckCircle, MdError, MdFlashOn, MdAccessTime } from 'react-icons/md';
 import { FaWhatsapp } from 'react-icons/fa';
 import { useSettings } from '@/components/SettingsProvider';
 
@@ -19,7 +19,25 @@ function Row({ k, v }) {
   );
 }
 
-function Summary({ order }) {
+function likesDelivery(order) {
+  if (order.slug !== 'free-fire') return null;
+
+  const name = String(order.pkg || '').trim();
+
+  if (/^2[.,\s]?000\s*\/\s*likes?\s*d[ií]a$/i.test(name)) {
+    return 'instant';
+  }
+
+  if (/^\d[\d.,\s]*likes?$/i.test(name)) {
+    return 'daily';
+  }
+
+  return null;
+}
+
+function Summary({ order, showLikesNotice = false }) {
+  const likesMode = showLikesNotice ? likesDelivery(order) : null;
+
   return (
     <div className="space-y-2 rounded-3xl border border-white/10 bg-zinc-950/80 p-5 text-sm">
       <Row k="Juego" v={order.game} />
@@ -30,6 +48,45 @@ function Summary({ order }) {
         <span>Total a pagar</span>
         <span className="text-yellow-300">Bs {order.price}</span>
       </div>
+      {likesMode && (
+        <aside className={`!mt-4 flex items-start gap-3 rounded-2xl border p-3 ${
+          likesMode === 'instant'
+            ? 'border-emerald-500/30 bg-emerald-500/10'
+            : 'border-amber-500/30 bg-amber-500/10'
+        }`}>
+          <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${
+            likesMode === 'instant'
+              ? 'bg-emerald-500/15 text-emerald-300'
+              : 'bg-amber-500/15 text-amber-500'
+          }`}>
+            {likesMode === 'instant'
+              ? <MdFlashOn size={23} aria-hidden="true" />
+              : <MdAccessTime size={23} aria-hidden="true" />}
+          </span>
+
+          <div className="min-w-0 flex-1">
+            <p className="font-bold text-white">
+              {likesMode === 'instant'
+                ? 'Entrega inmediata'
+                : 'Entrega progresiva'}
+            </p>
+            <p className={`mt-0.5 font-bold ${
+              likesMode === 'instant'
+                ? 'text-emerald-300'
+                : 'text-amber-500'
+            }`}>
+              {likesMode === 'instant'
+                ? '2000 likes al instante'
+                : '200 likes diarios'}
+            </p>
+            <p className="mt-1 text-sm leading-relaxed text-white/80">
+              {likesMode === 'instant'
+                ? 'Recibirás tus likes una vez confirmado tu pago.'
+                : 'Una vez confirmado tu pago, recibirás tus likes automáticamente hasta completar la cantidad comprada.'}
+            </p>
+          </div>
+        </aside>
+      )}
     </div>
   );
 }
@@ -458,7 +515,7 @@ export default function OrderPay({ order, onBack }) {
         </p>
       </div>
 
-      <Summary order={order} />
+      <Summary order={order} showLikesNotice={stage === 'pay'} />
 
       <AnimatePresence mode="wait">
         {stage === 'pay' ? (
