@@ -141,6 +141,8 @@ export default function Checkout({ game }) {
   const shown = list;
 
   const isFF = game.slug === 'free-fire';
+  const activeName = sectionTabs.find((s) => s.id === active)?.name || '';
+  const isLikes = /like/i.test(String(active)) || /like/i.test(activeName);
   const isRbx = game.slug === 'roblox';
   const hasVerif = isFF || isRbx || game.slug === 'mobile-legends';
   const id = playerId.trim();
@@ -541,7 +543,7 @@ export default function Checkout({ game }) {
                       {isFF ? (
                         gemN > 0 ? (
                           <span className={styles.artCardGem}>
-                            <img src={`/games/gem-${gemN >= 6160 ? 6 : gemN >= 2398 ? 5 : gemN >= 572 ? 3 : gemN >= 341 ? 2 : 1}.png`} alt="" className={styles.artCardGemImg} />
+                            <img src={isLikes ? '/games/likes.png' : `/games/gem-${gemN >= 6160 ? 6 : gemN >= 2398 ? 5 : gemN >= 572 ? 3 : gemN >= 341 ? 2 : 1}.png`} alt="" className={styles.artCardGemImg} />
                           </span>
                         ) : (
                           <span className={styles.artCardGem} style={{ fontSize: gemSize }}>💎</span>
