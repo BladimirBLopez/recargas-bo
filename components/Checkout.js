@@ -68,6 +68,7 @@ export default function Checkout({ game }) {
   const [tab, setTab] = useState('rec');
   const [all, setAll] = useState(false);
   const [order, setOrder] = useState(null);
+  const [payMethod, setPayMethod] = useState('bank');
   const [verif, setVerif] = useState(null);
   const [creating, setCreating] = useState(false);
   const [err, setErr] = useState('');
@@ -261,7 +262,7 @@ export default function Checkout({ game }) {
     return (
       <>
         <style>{'#mas-juegos{display:none}'}</style>
-        <OrderPay order={order} onBack={() => setOrder(null)} />
+        <OrderPay order={order} initialMethod={payMethod} onBack={() => setOrder(null)} />
       </>
     );
   }
@@ -616,7 +617,7 @@ export default function Checkout({ game }) {
 
       <Step n="3" title="Método de pago">
         <div className="space-y-3">
-          <div className="flex items-center gap-3 rounded-2xl border-2 border-yellow-300 bg-yellow-300/10 p-4">
+          <div onClick={() => setPayMethod('bank')} className={'flex cursor-pointer items-center gap-3 rounded-2xl border-2 p-4 ' + (payMethod === 'bank' ? 'border-yellow-300 bg-yellow-300/10' : 'border-white/10 bg-zinc-950')}>
             <span className="grid h-11 w-11 place-items-center rounded-xl bg-yellow-300 text-black">
               <MdQrCode2 size={26} />
             </span>
@@ -624,8 +625,18 @@ export default function Checkout({ game }) {
               <span className="block font-display text-lg font-bold uppercase">QR bancario</span>
               <span className="block text-sm text-white/60">Paga desde la app de cualquier banco de Bolivia</span>
             </span>
-            <span className="grid h-6 w-6 place-items-center rounded-full border-2 border-yellow-300">
-              <span className="h-3 w-3 rounded-full bg-yellow-300" />
+            <span className={'grid h-6 w-6 place-items-center rounded-full border-2 ' + (payMethod === 'bank' ? 'border-yellow-300' : 'border-white/20')}>
+              {payMethod === 'bank' && <span className="h-3 w-3 rounded-full bg-yellow-300" />}
+            </span>
+          </div>
+          <div onClick={() => setPayMethod('usdt')} className={'flex cursor-pointer items-center gap-3 rounded-2xl border-2 p-4 ' + (payMethod === 'usdt' ? 'border-yellow-300 bg-yellow-300/10' : 'border-white/10 bg-zinc-950')}>
+            <span className={'grid h-11 w-11 place-items-center rounded-xl text-xl font-extrabold ' + (payMethod === 'usdt' ? 'bg-yellow-300 text-black' : 'bg-white/10')}>₮</span>
+            <span className="flex-1">
+              <span className="block font-display text-lg font-bold uppercase">USDT (TRC20)</span>
+              <span className="block text-sm text-white/60">Paga con criptomoneda por la red TRON</span>
+            </span>
+            <span className={'grid h-6 w-6 place-items-center rounded-full border-2 ' + (payMethod === 'usdt' ? 'border-yellow-300' : 'border-white/20')}>
+              {payMethod === 'usdt' && <span className="h-3 w-3 rounded-full bg-yellow-300" />}
             </span>
           </div>
           <div className="flex items-center gap-3 rounded-2xl border-2 border-white/10 bg-zinc-950 p-4 opacity-50">

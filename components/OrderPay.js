@@ -169,12 +169,12 @@ const fade = (d = 0) => ({
   transition: { duration: 0.35, delay: d },
 });
 
-export default function OrderPay({ order, onBack }) {
+export default function OrderPay({ order, onBack, initialMethod = 'bank' }) {
   const [stage, setStage] = useState('pay');
   const [status, setStatus] = useState('PENDIENTE');
   const [late, setLate] = useState(false);
   const [returned, setReturned] = useState(false);
-  const [method, setMethod] = useState('bank');
+  const [method, setMethod] = useState(initialMethod === 'usdt' ? 'usdt' : 'bank');
   const [usdt, setUsdt] = useState(null);
   const [usdtErr, setUsdtErr] = useState(null);
   const [now, setNow] = useState(Date.now());
