@@ -487,7 +487,7 @@ export default function Checkout({ game }) {
             const on = pkgId === p.id;
             const gemN = parseInt(String(big).replace(/\D/g, ''), 10) || 0;
             const gemSize = gemN >= 2000 ? 62 : gemN >= 500 ? 50 : gemN >= 300 ? 42 : 34;
-            const memImg = /booyah/i.test(String(p.label)) ? '/games/pase-booyah-premium.png' : /tarjeta/i.test(String(p.label)) ? (/semanal/i.test(String(p.label)) ? '/games/mem-semanal.png' : /mensual/i.test(String(p.label)) ? '/games/mem-mensual.png' : /b[aá]sica/i.test(String(p.label)) ? '/games/mem-basica.png' : null) : null;
+            const memImg = /caja/i.test(String(p.label)) && /fragmento/i.test(String(p.label)) ? '/games/caja-fragmentos-evo.png' : /booyah/i.test(String(p.label)) ? '/games/pase-booyah-premium.png' : /tarjeta/i.test(String(p.label)) ? (/semanal/i.test(String(p.label)) ? '/games/mem-semanal.png' : /mensual/i.test(String(p.label)) ? '/games/mem-mensual.png' : /b[aá]sica/i.test(String(p.label)) ? '/games/mem-basica.png' : null) : null;
             const bonusText = p.bonus ? String(p.bonus).replace(/^\+?\s*/, '+ ').replace(/\s+/g, ' ').trim().toUpperCase() : '';
             const displayUnit = isFF && bonusText && num
               ? ''
