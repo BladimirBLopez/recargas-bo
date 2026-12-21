@@ -1,0 +1,9 @@
+{
+  "functions": {
+    "app/api/admin/binance-test/route.js": {
+      "regions": [
+        "gru1"
+      ]
+    }
+  }
+}
