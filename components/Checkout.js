@@ -487,6 +487,7 @@ export default function Checkout({ game }) {
             const on = pkgId === p.id;
             const gemN = parseInt(String(big).replace(/\D/g, ''), 10) || 0;
             const gemSize = gemN >= 2000 ? 62 : gemN >= 500 ? 50 : gemN >= 300 ? 42 : 34;
+            const memImg = /tarjeta/i.test(String(p.label)) ? (/semanal/i.test(String(p.label)) ? '/games/mem-semanal.png' : /mensual/i.test(String(p.label)) ? '/games/mem-mensual.png' : null) : null;
             const bonusText = p.bonus ? String(p.bonus).replace(/^\+?\s*/, '+ ').replace(/\s+/g, ' ').trim().toUpperCase() : '';
             const displayUnit = isFF && bonusText && num
               ? ''
@@ -541,9 +542,9 @@ export default function Checkout({ game }) {
                   <>
                     <div className={styles.artCardVisual} aria-hidden="true">
                       {isFF ? (
-                        gemN > 0 ? (
+                        (gemN > 0 || memImg) ? (
                           <span className={styles.artCardGem}>
-                            <img src={isLikes ? '/games/likes.png' : `/games/gem-${gemN >= 6160 ? 6 : gemN >= 2398 ? 5 : gemN >= 572 ? 3 : gemN >= 341 ? 2 : 1}.png`} alt="" className={styles.artCardGemImg} />
+                            <img src={memImg || (isLikes ? '/games/likes.png' : `/games/gem-${gemN >= 6160 ? 6 : gemN >= 2398 ? 5 : gemN >= 572 ? 3 : gemN >= 341 ? 2 : 1}.png`)} alt="" className={styles.artCardGemImg} />
                           </span>
                         ) : (
                           <span className={styles.artCardGem} style={{ fontSize: gemSize }}>💎</span>
