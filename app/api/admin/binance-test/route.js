@@ -21,7 +21,7 @@ export async function GET(req) {
   if (!await isAdmin(req)) return txt('no autorizado', 401);
   const key = String(process.env.BINANCE_API_KEY || '').trim();
   const secret = String(process.env.BINANCE_API_SECRET || '').trim();
-  if (!key || !secret) return txt('faltan variables', 500);
+  if (!key || !secret) return txt('faltan variables: key=' + key.length + ' secret=' + secret.length, 500);
   try {
     const p = await leer('/sapi/v1/pay/transactions', key, secret);
     const a = await leer('/sapi/v1/account/apiRestrictions', key, secret);
