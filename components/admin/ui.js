@@ -1,5 +1,5 @@
 export const ST = {
-  PENDIENTE: { label: 'Pendiente', bar: 'bg-yellow-300', badge: 'bg-yellow-300/15 text-yellow-300 border-yellow-300/30' },
+  PENDIENTE: { label: 'Sin pagar', bar: 'bg-amber-400', badge: 'bg-amber-400/15 text-amber-300 border-amber-400/30' },
   PAGADO: { label: 'Pagado', bar: 'bg-sky-400', badge: 'bg-sky-400/15 text-sky-300 border-sky-400/30' },
   ENTREGADO: { label: 'Entregado', bar: 'bg-emerald-400', badge: 'bg-emerald-400/15 text-emerald-300 border-emerald-400/30' },
   CANCELADO: { label: 'Cancelado', bar: 'bg-red-400', badge: 'bg-red-400/15 text-red-300 border-red-400/30' },
@@ -29,17 +29,15 @@ export function bs(n) {
 
 export function Kpi({ icon: Icon, label, value, hint, accent }) {
   return (
-    <div className="group relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#142F50] to-[#0A192F] p-4 shadow-xl shadow-black/10 transition-all duration-200 hover:-translate-y-0.5 hover:border-cyan-400/50 md:p-5">
-      <div className="pointer-events-none absolute -right-10 -top-12 h-28 w-28 rounded-full bg-cyan-400/5 blur-2xl transition group-hover:bg-cyan-400/25" />
-      <div className="relative flex items-center justify-between gap-3">
-        <span className="text-xs font-semibold text-slate-400">{label}</span>
-        <span className={'grid h-10 w-10 shrink-0 place-items-center rounded-xl ' + accent}>
-          <Icon className="text-xl" />
+    <div className="rounded-2xl border border-white/10 bg-zinc-950/80 p-4">
+      <div className="flex items-center gap-2">
+        <span className={'grid h-7 w-7 shrink-0 place-items-center rounded-lg ' + accent}>
+          <Icon className="text-base" />
         </span>
+        <span className="min-w-0 truncate text-xs font-semibold text-slate-400">{label}</span>
       </div>
-      <div className="relative mt-3 text-2xl font-bold tracking-tight text-white md:text-3xl">{value}</div>
-      {hint && <div className="relative mt-2 text-xs leading-relaxed text-slate-400">{hint}</div>}
-      <div className="absolute bottom-0 left-4 right-4 h-px bg-gradient-to-r from-transparent via-cyan-400/20 to-transparent" />
+      <div className="mt-2 text-2xl font-bold tracking-tight text-white">{value}</div>
+      {hint && <div className="mt-1 text-xs leading-relaxed text-slate-400">{hint}</div>}
     </div>
   );
 }

@@ -1,0 +1,36 @@
+/* Diseno del panel. Todo esta dentro de .adm: no afecta a la tienda. */
+.adm {
+  --accent2: 0 123 255;
+  --fondo: #07111f; --sup: #0f2036; --sup2: #16304d; --campo: #0a1829; --barra: #0a1a30;
+  --linea: rgb(148 197 255 / 0.13); --t1: #f3f8ff; --t2: #a9bbd1; --t3: #7f93ab;
+  min-height: 100vh; background: var(--fondo); color: var(--t1);
+}
+html[data-theme='light'] .adm {
+  --accent2: 0 100 200;
+  --fondo: #f1f4f9; --sup: #ffffff; --sup2: #e9eff7; --campo: #ffffff; --barra: #ffffff;
+  --linea: rgb(15 40 80 / 0.13); --t1: #122036; --t2: #47586f; --t3: #64748b;
+}
+
+/* Una sola clase de tarjeta */
+html .adm.adm.adm :is([class*='from-[#1'], [class*='from-[#0A'], .bg-zinc-950\/80, [class*='bg-[#10223B]'], [class*='bg-[#102B49]'], [class*='bg-[#0B1F36]'], [class*='bg-[#112B49]']) {
+  background-image: none; background-color: var(--sup); border-color: var(--linea); box-shadow: none; color: var(--t1);
+}
+html .adm.adm.adm :is([class*='bg-[#163554]'], [class*='bg-[#081A2F]'], [class*='bg-[#0d2440]'], [class*='bg-[#122B49]'], [class*='bg-[#1B4265]'], [class*='bg-[#09192E]/70'], .bg-white\/5, .bg-zinc-900) { background-color: var(--sup2); }
+html .adm.adm.adm .barra { background-color: var(--barra); border-color: var(--linea); }
+html .adm.adm.adm :is(input:not([type='checkbox']), textarea, select) { background-color: var(--campo); border-color: var(--linea); color: var(--t1); }
+html .adm.adm.adm :is(input, textarea)::placeholder { color: var(--t3); }
+html .adm.adm.adm :is(button, a, input, select, textarea):focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+
+/* Texto con un solo orden de importancia */
+html .adm.adm.adm .text-white, html .adm.adm.adm [class*='bg-gradient-to-br'] .text-white { color: var(--t1); }
+html .adm.adm.adm [class*='bg-gradient-to-br'] [class*='text-white/'] { color: var(--t3); }
+html .adm.adm.adm :is(.text-white\/80, .text-white\/70, .text-white\/60, .text-slate-200, .text-slate-300) { color: var(--t2); }
+html .adm.adm.adm :is(.text-white\/50, .text-white\/40, .text-white\/35, .text-white\/30, .text-slate-400) { color: var(--t3); }
+html .adm.adm.adm :is([class*='bg-red-500'], .bg-red-500).text-white { color: #fff; }
+
+html[data-theme='light'] .adm.adm.adm :is([class*='text-cyan-300/'], .text-cyan-100, .text-cyan-200, .text-cyan-300, [class*='text-[#00D9FF]'], [class*='text-[#7DEEFF]']) { color: #0369a1; }
+html[data-theme='light'] .adm.adm.adm :is(.text-amber-200, .text-amber-300, .text-yellow-200) { color: #92400e; }
+html[data-theme='light'] .adm.adm.adm :is(.text-red-200, .text-red-300, .text-red-400) { color: #b91c1c; }
+html[data-theme='light'] .adm.adm.adm :is(.text-emerald-300, .text-green-300) { color: #047857; }
+
+@media (prefers-reduced-motion: reduce) { .adm * { transition: none !important; animation: none !important; } }

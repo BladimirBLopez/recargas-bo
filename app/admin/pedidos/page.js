@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   MdContentCopy, MdCheck, MdSearch, MdPendingActions, MdPaid, MdLocalShipping,
   MdListAlt, MdClose, MdPerson, MdInbox, MdChatBubbleOutline, MdFilterList, MdCancel, MdReplay, MdFileDownload, MdExpandMore,
@@ -9,8 +9,8 @@ import { useAdmin } from '@/components/admin/AdminShell';
 import { ST, fmt, ago, pretty, bs } from '@/components/admin/ui';
 
 const TABS = [
-  ['PENDIENTE', 'Pendientes', MdPendingActions],
   ['PAGADO', 'Por entregar', MdPaid],
+  ['PENDIENTE', 'Sin pagar', MdPendingActions],
   ['ENTREGADO', 'Entregados', MdLocalShipping],
   ['cerrados', 'Cancelados', MdCancel],
   ['todos', 'Todos', MdListAlt],
@@ -32,7 +32,7 @@ function msg(o) {
 
 export default function Pedidos() {
   const { data, reload } = useAdmin();
-  const [tab, setTab] = useState('PENDIENTE');
+  const [tab, setTab] = useState('PAGADO');
   const [game, setGame] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -46,6 +46,14 @@ export default function Pedidos() {
   const [err, setErr] = useState('');
   const [showF, setShowF] = useState(false);
   const [open, setOpen] = useState(null);
+  const turno = useRef(0);
+
+  // Permite abrir una pestana o un pedido desde Inicio.
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    if (TABS.some(([k]) => k === p.get('tab'))) setTab(p.get('tab'));
+    if (p.get('q')) { setSearch(p.get('q')); setQd(p.get('q')); }
+  }, []);
 
   useEffect(() => {
     const t = setTimeout(() => setQd(search.trim()), 300);
@@ -53,6 +61,7 @@ export default function Pedidos() {
   }, [search]);
 
   const load = useCallback(async () => {
+    const mio = ++turno.current; // una respuesta vieja nunca reemplaza a la nueva
     const p = new URLSearchParams({ status: tab, limit: String(limit) });
     if (game) p.set('game', game);
     if (from) p.set('from', from);
@@ -61,11 +70,13 @@ export default function Pedidos() {
     try {
       const r = await fetch('/api/admin/pedidos?' + p.toString(), { cache: 'no-store' });
       const d = await r.json().catch(() => ({}));
+      if (mio !== turno.current) return;
       if (r.ok) {
         setRes(d);
         setErr('');
       } else setErr('Error al cargar los pedidos (' + r.status + ')');
     } catch (e) {
+      if (mio !== turno.current) return;
       setErr('Sin conexión');
     }
     setReady(true);
@@ -160,13 +171,12 @@ export default function Pedidos() {
               key={k}
               onClick={() => setTab(k)}
               className={
-                'flex shrink-0 items-center gap-1.5 rounded-2xl border px-4 py-2 text-sm font-bold transition ' +
+                'flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border px-3.5 text-sm font-semibold transition ' +
                 (on
-                  ? 'border-transparent bg-gradient-to-r from-yellow-300 to-orange-400 text-black shadow-lg shadow-orange-500/20'
+                  ? 'border-transparent bg-gradient-to-r from-yellow-300 to-orange-400 text-black'
                   : 'border-white/10 bg-white/5 text-white/80')
               }
             >
-              <Icon className="text-lg" />
               {label}
               {n !== undefined && <span className={'rounded-full px-1.5 text-xs ' + (on ? 'bg-black/20' : 'bg-white/10')}>{n}</span>}
             </button>
@@ -300,38 +310,38 @@ export default function Pedidos() {
         {shown.map((o) => {
           const st = ST[o.status] || ST.EXPIRADO;
           const working = busy === o.id;
-          const stale = o.status === 'PENDIENTE' && Date.now() - new Date(o.created_at).getTime() > 30 * 60 * 1000;
+          const problema = o.status === 'PAGADO' && /^(error|incierto|failed|partially|refunded)/.test(String(o.co_status || ''));
           const isOpen = open === o.id;
+          const auto = o.payment_mode === 'AUTOMATICO';
           return (
-            <div key={o.id} className={'overflow-hidden rounded-2xl border shadow-lg shadow-black/10 transition-colors duration-200 ' + (isOpen ? 'border-cyan-400/45 bg-[#112B49] ' : 'border-white/10 bg-gradient-to-r from-[#132640] to-[#0B192D] ') + (stale ? 'ring-1 ring-red-400/20' : '')}>
+            <div key={o.id} className={'overflow-hidden rounded-2xl border bg-zinc-950/80 ' + (isOpen ? 'border-cyan-400/45' : 'border-white/10')}>
               <button
                 onClick={() => setOpen(isOpen ? null : o.id)}
-                className="flex w-full items-center gap-3 px-4 py-4 text-left transition hover:bg-cyan-400/5 active:bg-white/5 md:px-5"
+                aria-expanded={isOpen}
+                className="flex w-full items-start gap-3 px-4 py-3.5 text-left"
               >
-                <span className={'h-2.5 w-2.5 shrink-0 rounded-full ' + (stale ? 'bg-red-500' : st.bar)} />
+                <span className={'mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ' + (problema ? 'bg-red-500' : st.bar)} />
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-sm font-bold tracking-wide text-white">{o.code}</span>
-                    <span className="text-xs text-white/40">{ago(o.created_at)}</span>
+                  <div className="text-sm font-semibold leading-snug text-white">{pretty(o.game_slug)} · {o.package_label}</div>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-white/50">
+                    <span className="font-mono">{o.code}</span>
+                    <span>{ago(o.created_at)}</span>
+                    {o.metodo && <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-white/80">{o.metodo}</span>}
                   </div>
-                  <div className="mt-1 truncate text-xs text-slate-400">{pretty(o.game_slug)} · {o.package_label}</div>
-                  {typeof o.co_status === 'string' && o.co_status.startsWith('error') && (
-                    <div className="mt-1 text-xs font-bold text-red-400">⚠ Falló la entrega automática. Entrégalo a mano.</div>
+                  {problema && (
+                    <div className="mt-1.5 text-xs font-semibold text-red-300">
+                      {o.co_status === 'incierto' ? 'Central One no respondió. Revisa el portal antes de repetir.' : 'Falló la entrega automática. Entrégalo a mano.'}
+                    </div>
                   )}
-                  {o.co_status === 'incierto' && (
-                    <div className="mt-1 text-xs font-bold text-amber-300">⚠ Sin respuesta de CentralOne. Revisa el portal antes de repetir.</div>
-                  )}
+                  {o.status === 'PAGADO' && o.co_status === 'confirmed' && <div className="mt-1.5 text-xs font-semibold text-sky-300">Recarga en camino</div>}
                 </div>
                 <div className="shrink-0 text-right">
                   <div className="text-base font-bold text-white">{bs(o.price)}</div>
-                  <span className={'mt-0.5 inline-block rounded-full border px-2 py-0.5 text-[10px] font-semibold ' + (stale ? 'border-red-400/30 bg-red-400/10 text-red-300' : st.badge)}>
-                    {stale ? 'Sin atender' : st.label}
+                  <span className={'mt-1 inline-block rounded-full border px-2 py-0.5 text-[11px] font-semibold ' + (problema ? ST.CANCELADO.badge : st.badge)}>
+                    {problema ? 'Con problema' : st.label}
                   </span>
                 </div>
-                <MdExpandMore className={
-                  'shrink-0 text-xl text-cyan-300 transition-transform ' +
-                  (isOpen ? 'rotate-180' : '')
-                } />
+                <MdExpandMore className={'mt-0.5 shrink-0 text-xl text-white/40 transition-transform ' + (isOpen ? 'rotate-180' : '')} />
               </button>
 
               {isOpen && (
@@ -366,13 +376,19 @@ export default function Pedidos() {
 
                   {o.status === 'PENDIENTE' && (
                     <div className="grid grid-cols-2 gap-2">
+                      {auto && (
+                        <p className="col-span-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2.5 text-xs leading-relaxed text-amber-300">
+                          Al confirmar, la recarga se pide sola a Central One si el paquete está conectado. No lo toques si ya la entregaste a mano.
+                        </p>
+                      )}
                       <button
                         disabled={working}
                         onClick={() => both(o)}
                         className="col-span-2 rounded-xl bg-gradient-to-r from-[#00D9FF] to-[#007BFF] px-4 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/15 disabled:opacity-50"
                       >
-                        Pagado + entregado
+                        {auto ? 'Confirmar pago' : 'Pagado + entregado'}
                       </button>
+                      {!auto && (
                       <button
                         disabled={working}
                         onClick={() => change(o, 'PAGADO')}
@@ -380,12 +396,13 @@ export default function Pedidos() {
                       >
                         Solo pagado
                       </button>
+                      )}
                       <button
                         disabled={working}
                         onClick={() => change(o, 'CANCELADO')}
-                        className="rounded-xl border border-red-400/30 bg-red-400/10 px-3 py-2.5 text-sm font-bold text-red-300 disabled:opacity-50"
+                        className={(auto ? 'col-span-2 ' : '') + 'rounded-xl border border-red-400/30 bg-red-400/10 px-3 py-2.5 text-sm font-bold text-red-300 disabled:opacity-50'}
                       >
-                        Cancelar
+                        Cancelar pedido
                       </button>
                     </div>
                   )}

@@ -69,7 +69,7 @@ export default function Reportes() {
   const [pa, pb] = prevMonth();
   const chips = [
     ['7 días', boDate(6), boDate(0)],
-    ['30 dias', boDate(29), boDate(0)],
+    ['30 días', boDate(29), boDate(0)],
     ['Este mes', boDate(0).slice(0, 8) + '01', boDate(0)],
     ['Mes anterior', pa, pb],
   ];
@@ -124,7 +124,7 @@ export default function Reportes() {
           <div className="text-xs text-white/50">
             Ver por
             <div className="mt-1 grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-white/5 p-1">
-              {[['day', 'Dia'], ['month', 'Mes']].map(([k, l]) => (
+              {[['day', 'Día'], ['month', 'Mes']].map(([k, l]) => (
                 <button
                   key={k}
                   onClick={() => setGroup(k)}
@@ -157,11 +157,11 @@ export default function Reportes() {
           </div>
 
           <section className="rounded-2xl border border-white/10 bg-zinc-950/80 p-4">
-            <h2 className="mb-4 text-sm font-bold uppercase tracking-wider text-white/60">Ventas por {group === 'day' ? 'dia' : 'mes'}</h2>
+            <h2 className="mb-4 text-sm font-bold uppercase tracking-wider text-white/60">Ventas por {group === 'day' ? 'día' : 'mes'}</h2>
             <div className="flex h-44 items-end gap-[3px]">
               {series.map((s, i) => (
                 <div key={s.key} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={s.label + ': ' + bs(s.total) + ' · ' + s.n + ' pedidos'}>
-                  <div className="w-full rounded-t bg-gradient-to-t from-orange-500 to-yellow-300" style={{ height: Math.max(s.total ? 3 : 1, (s.total / max) * 100) + '%', opacity: s.total ? 1 : 0.25 }} />
+                  <div className="w-full rounded-t bg-gradient-to-t from-[#007BFF] to-[#00D9FF]" style={{ height: Math.max(s.total ? 3 : 1, (s.total / max) * 100) + '%', opacity: s.total ? 1 : 0.25 }} />
                   <span className="h-3 w-full overflow-visible whitespace-nowrap text-center text-[9px] text-white/50">
                     {series.length <= 8 || i % step === 0 || i === series.length - 1 ? s.label : ''}
                   </span>
@@ -172,10 +172,10 @@ export default function Reportes() {
 
           <div className="grid gap-4 lg:grid-cols-2">
             <section className="rounded-2xl border border-white/10 bg-zinc-950/80 p-4">
-              <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-white/60">Detalle por {group === 'day' ? 'dia' : 'mes'}</h2>
+              <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-white/60">Detalle por {group === 'day' ? 'día' : 'mes'}</h2>
               <div className="max-h-96 overflow-y-auto">
                 <div className="grid grid-cols-3 border-b border-white/10 pb-2 text-[11px] font-bold uppercase text-white/40">
-                  <span>Periodo</span>
+                  <span>Período</span>
                   <span className="text-right">Pedidos</span>
                   <span className="text-right">Total</span>
                 </div>

@@ -52,7 +52,18 @@ export async function GET(req) {
       console.error('resumen ganancia error', e?.code || '', e?.message || '');
     }
 
+    // Conteos para "Para atender". Cada uno por separado: si falta una tabla, el panel igual abre.
+    const contar = async (fn) => { try { return (await fn())[0]?.n || 0; } catch (e) { return 0; } };
+    const [fallidas, porQr, porCripto] = await Promise.all([
+      contar(() => q`SELECT count(*)::int AS n FROM orders WHERE status = 'PAGADO' AND co_status ~ '^(error|incierto|failed|partially|refunded)'`),
+      contar(() => q`SELECT count(*)::int AS n FROM pagos_recibidos WHERE status IN ('varios','sin_pedido','repetido')
+        OR (status = 'procesando' AND created_at < now() - interval '10 minutes')`),
+      contar(() => q`SELECT count(*)::int AS n FROM cripto_pagos WHERE status = 'incidencia'`),
+    ]);
+
     return json({
+      fallidas,
+      porRevisar: porQr + porCripto,
       counts,
       hoy: { total: Number(hoy[0]?.total || 0), n: hoy[0]?.n || 0 },
       mes: { total: Number(mes[0]?.total || 0), n: mes[0]?.n || 0 },

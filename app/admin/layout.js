@@ -1,3 +1,4 @@
+import './admin.css';
 import AdminShell from '@/components/admin/AdminShell';
 
 export const metadata = {
@@ -8,5 +9,5 @@ export const metadata = {
 };
 
 export default function AdminLayout({ children }) {
-  return <AdminShell>{children}</AdminShell>;
+  return <div className="adm"><AdminShell>{children}</AdminShell></div>;
 }

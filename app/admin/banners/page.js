@@ -93,9 +93,6 @@ export default function AdminBanners() {
   return (
     <div className="space-y-5 pb-24">
       <CatalogTabs />
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Banners</h1>
-      </div>
       <div className={card}>
         <p className="text-sm text-white/60">
           Imagen horizontal, ideal 1600×600 (proporción 8:3), máx. 5 MB. Se muestran en el orden de la lista.

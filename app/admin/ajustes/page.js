@@ -24,6 +24,7 @@ function Head({ icon: Icon, title, hint }) {
 }
 
 export default function Ajustes() {
+  const [sec, setSec] = useState('pagos');
   const [wa, setWa] = useState('');
   const [notice, setNotice] = useState('');
   const [orig, setOrig] = useState({ wa: '', notice: '' });
@@ -198,16 +199,16 @@ export default function Ajustes() {
 
   return (
     <div className="space-y-4 pb-24">
-      <div className="rounded-2xl border border-cyan-400/20 bg-gradient-to-r from-[#123D64] to-[#09192E] p-5">
-        <h1 className="text-xl font-extrabold text-white">
-          Configuración de la tienda
-        </h1>
-        <p className="mt-1 text-sm text-slate-300">
-          Administra los ajustes generales y datos de atención.
-        </p>
+      <div role="tablist" aria-label="Secciones de configuración" className="grid grid-cols-3 gap-1 rounded-2xl border border-white/10 bg-zinc-950/80 p-1">
+        {[['pagos', 'Pagos'], ['tienda', 'Tienda'], ['seguridad', 'Seguridad']].map(([k, l]) => (
+          <button key={k} type="button" role="tab" aria-selected={sec === k} onClick={() => setSec(k)}
+            className={'min-h-[44px] rounded-xl text-sm font-bold ' + (sec === k ? 'bg-gradient-to-r from-[#00D9FF] to-[#007BFF] text-slate-950' : 'text-white/70')}>
+            {l}
+          </button>
+        ))}
       </div>
 
-      <SocialsCard />
+      <div className={'space-y-4 ' + (sec === 'tienda' ? '' : 'hidden')}>
 
       <div className="grid gap-4 md:grid-cols-2">
         <div className={card}>
@@ -271,8 +272,14 @@ export default function Ajustes() {
         )}
       </div>
 
+      <SocialsCard />
+      </div>
+
+      <div className={'space-y-4 ' + (sec === 'pagos' ? '' : 'hidden')}>
+      <CriptoConfig />
+
       <div className={card}>
-        <Head icon={MdQrCode2} title="Pagos — QR de cobro" hint="Imagen utilizada para recibir pagos" />
+        <Head icon={MdQrCode2} title="QR bancario de cobro" hint="Imagen utilizada para recibir pagos" />
         <div className="mx-auto mb-4 w-52 rounded-xl bg-white p-3">
           <img src={qr} alt="QR de cobro actual" className="w-full" />
         </div>
@@ -303,10 +310,11 @@ export default function Ajustes() {
         </p>
       </div>
 
-      <CriptoConfig />
+      </div>
 
+      <div className={sec === 'seguridad' ? '' : 'hidden'}>
       <div className={card}>
-        <Head icon={MdVpnKey} title="Seguridad — contraseña del administrador"
+        <Head icon={MdVpnKey} title="Contraseña del administrador"
           hint="Al cambiarla se cerrarán las sesiones anteriores" />
         <form onSubmit={changePw} className="space-y-3">
           <label className="block text-sm text-white/70">
@@ -335,6 +343,7 @@ export default function Ajustes() {
           </button>
           {pwMsg && <p role="alert" className="text-center text-sm text-red-300">{pwMsg}</p>}
         </form>
+      </div>
       </div>
     </div>
   );

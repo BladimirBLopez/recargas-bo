@@ -94,8 +94,21 @@ export async function GET(req) {
       });
     }
 
+    // Con que pago cada pedido. Si una tabla no existe, solo no se muestra ese dato.
+    const lista = rows.slice(0, limit);
+    const codes = lista.map((o) => o.code);
+    const metodo = new Map();
+    const leer = async (fn) => { try { for (const r of await fn()) metodo.set(r.order_code, r.m); } catch (e) {} };
+    if (codes.length) {
+      await Promise.all([
+        leer(() => q`SELECT order_code, 'QR' AS m FROM pagos_recibidos WHERE status = 'confirmado' AND order_code = ANY(${codes}::text[])`),
+        leer(() => q`SELECT order_code, CASE WHEN network = 'BINANCE' THEN 'Binance' ELSE 'USDT' END AS m FROM usdt_pagos WHERE status = 'confirmado' AND order_code = ANY(${codes}::text[])`),
+        leer(() => q`SELECT order_code, 'USDT' AS m FROM cripto_pagos WHERE status IN ('confirmado', 'resuelto') AND order_code = ANY(${codes}::text[])`),
+      ]);
+    }
+
     return json({
-      orders: rows.slice(0, limit),
+      orders: lista.map((o) => ({ ...o, metodo: metodo.get(o.code) || null })),
       more: rows.length > limit,
       total: agg[0]?.n || 0,
       vendido: Number(agg[0]?.vendido || 0),

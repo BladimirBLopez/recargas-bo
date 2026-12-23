@@ -73,6 +73,7 @@ export default function Pagos() {
   return (
     <div className="space-y-4 pb-24">
       <CriptoPagos />
+      <h2 className="font-display text-xl font-bold">Pagos por QR</h2>
       <p className="text-sm text-white/60">
         Pagos que llegaron al correo y no se pudieron asignar solos. Elige el pedido correcto o descarta el pago si es repetido.
       </p>

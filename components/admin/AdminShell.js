@@ -15,10 +15,9 @@ export function useAdmin() {
 const NAV = [
   ['/admin', 'Inicio', MdDashboard],
   ['/admin/pedidos', 'Pedidos', MdReceiptLong],
-  ['/admin/pagos', 'Pagos por revisar', MdAccountBalanceWallet],
-  ['/admin/juegos', 'Juegos y precios', MdSportsEsports],
-  ['/admin/banners', 'Banner de inicio', MdImage],
-  ['/admin/detalle-banners', 'Banners de juegos', MdImage],
+  ['/admin/pagos', 'Pagos', MdAccountBalanceWallet],
+  ['/admin/juegos', 'Juegos', MdSportsEsports],
+  ['/admin/banners', 'Banners', MdImage],
   ['/admin/ff-descuento', 'Primera recarga FF', MdCampaign],
   ['/admin/reportes', 'Reportes', MdBarChart],
   ['/admin/ajustes', 'Configuración', MdTune],
@@ -26,12 +25,16 @@ const NAV = [
 
 const NAV_GROUPS = [
   { title: 'DÍA A DÍA', items: NAV.slice(0, 3) },
-  { title: 'CATÁLOGO', items: NAV.slice(3, 4) },
-  { title: 'PROMOS', items: NAV.slice(4, 7) },
-  { title: 'NEGOCIO', items: NAV.slice(7) },
+  { title: 'TIENDA', items: NAV.slice(3, 6) },
+  { title: 'NEGOCIO', items: NAV.slice(6) },
 ];
 
-const MOBILE_NAV = [NAV[0], NAV[1], NAV[3], NAV[8]];
+const MOBILE_NAV = NAV.slice(0, 4);
+
+function Num({ n, className = '' }) {
+  if (!n) return null;
+  return <span className={'rounded-full bg-red-500 px-1.5 text-center text-[11px] font-bold leading-[18px] text-white ' + className}>{n > 99 ? '99+' : n}</span>;
+}
 
 export default function AdminShell({ children }) {
   const path = usePathname() || '/admin';
@@ -227,14 +230,15 @@ export default function AdminShell({ children }) {
   const active = (href) =>
     href === '/admin'
       ? path === '/admin'
-      : path === href || path.startsWith(href + '/');
+      : path === href || path.startsWith(href + '/') || (href === '/admin/banners' && path === '/admin/detalle-banners');
   const current = NAV.find(([h]) => active(h)) || NAV[0];
-  const pending = data?.counts?.PENDIENTE || 0;
+  // Lo que necesita una accion del administrador, no los pedidos que aun no se pagan.
+  const badge = { '/admin/pedidos': data?.counts?.PAGADO || 0, '/admin/pagos': data?.porRevisar || 0 };
 
   return (
     <Ctx.Provider value={{ data, reload, loading }}>
       <div className="min-h-screen text-white md:pl-64">
-        <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/10 bg-[#090e1c]/95 p-4 shadow-2xl shadow-black/30 backdrop-blur-xl md:flex">
+        <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r barra p-4 md:flex">
           <div className="mb-8 flex items-center gap-3 border-b border-white/10 pb-6">
             <div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-[#00D9FF] to-[#007BFF] text-slate-950 shadow-lg shadow-cyan-500/20">
               <MdSportsEsports className="text-2xl" />
@@ -265,9 +269,7 @@ export default function AdminShell({ children }) {
                     >
                       <Icon className="shrink-0 text-xl" />
                       <span className="min-w-0 flex-1">{label}</span>
-                      {href === '/admin/pedidos' && pending > 0 && (
-                        <span className="rounded-full bg-red-500 px-2 text-xs text-white">{pending}</span>
-                      )}
+                      <Num n={badge[href]} />
                     </Link>
                   ))}
                 </div>
@@ -275,13 +277,6 @@ export default function AdminShell({ children }) {
             ))}
           </nav>
           <div className="mt-auto space-y-3 border-t border-white/10 pt-4">
-            <div className="flex items-center gap-3 rounded-xl border border-emerald-400/10 bg-emerald-400/5 px-3 py-3">
-              <MdCircle className="text-[9px] text-emerald-400" />
-              <div className="min-w-0">
-                <div className="text-xs font-semibold text-emerald-300">Sistema operativo</div>
-                <div className="text-[10px] text-white/40">Panel de administración</div>
-              </div>
-            </div>
             <Link href="/" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-slate-400 transition hover:bg-white/5 hover:text-white">
               <MdOpenInNew className="text-xl" /> Ver tienda
             </Link>
@@ -294,54 +289,33 @@ export default function AdminShell({ children }) {
           </div>
         </aside>
 
-        <header className="sticky top-0 z-20 border-b border-cyan-400/15 bg-[#09192E]/95 shadow-lg shadow-black/10 backdrop-blur-xl">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:px-4 md:gap-3 md:px-7">
-            <div className="min-w-0">
-              <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#00D9FF]">Flakito Gaming / Administración</div>
-              <h1 className="truncate text-lg font-bold tracking-tight text-white md:text-xl">{current[1]}</h1>
-            </div>
-            <div className="flex shrink-0 gap-1.5 sm:gap-2">
-              <button
-                type="button"
-                onClick={() => setMobileOpen((v) => !v)}
-                aria-label={mobileOpen ? 'Cerrar menú' : 'Abrir menú'}
-                aria-expanded={mobileOpen}
-                aria-controls="admin-mobile-menu"
-                className="grid h-10 w-10 place-items-center rounded-xl border border-cyan-400/20 bg-[#163554]/70 text-cyan-100 md:hidden"
-              >
-                {mobileOpen ? <MdClose className="text-2xl" /> : <MdMenu className="text-2xl" />}
-              </button>
+        <header className="barra sticky top-0 z-20 border-b">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 md:px-7">
+            <h1 className="min-w-0 truncate text-xl font-bold tracking-tight text-white">{current[1]}</h1>
+            <div className="flex shrink-0 gap-1">
               <button
                 onClick={toggleSound}
                 aria-label={sound ? 'Apagar sonido de avisos' : 'Activar sonido de avisos'}
-                className={'grid h-10 w-10 shrink-0 place-items-center rounded-xl border transition active:scale-95 ' + (sound ? 'border-cyan-400/40 bg-cyan-400/10 text-[#00D9FF]' : 'border-white/10 bg-white/5 text-slate-400')}
+                className={'grid h-11 w-11 place-items-center rounded-xl transition active:scale-95 ' + (sound ? 'bg-cyan-400/10 text-[#00D9FF]' : 'text-slate-400')}
               >
                 {sound ? <MdNotificationsActive className="text-xl" /> : <MdNotificationsOff className="text-xl" />}
               </button>
-              <ThemeToggle className="h-10 w-10 shrink-0 rounded-xl border border-cyan-400/15 bg-[#163554]/70" />
-              <button
-                onClick={reload}
-                aria-label="Actualizar"
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-cyan-400/15 bg-[#163554]/70 text-cyan-100 transition active:scale-95"
-              >
+              <ThemeToggle className="h-11 w-11 rounded-xl text-slate-400" />
+              <button onClick={reload} aria-label="Actualizar" className="grid h-11 w-11 place-items-center rounded-xl text-slate-400 transition active:scale-95">
                 <MdRefresh className={'text-xl ' + (loading ? 'animate-spin' : '')} />
-              </button>
-              <button
-                onClick={logout}
-                aria-label="Salir"
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-red-400/20 bg-red-400/5 text-red-200 transition active:scale-95 md:hidden"
-              >
-                <MdLogout className="text-xl" />
               </button>
             </div>
           </div>
         </header>
 
         {mobileOpen && (
+          <button type="button" aria-label="Cerrar menú" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-40 bg-black/60 md:hidden" />
+        )}
+        {mobileOpen && (
           <nav
             id="admin-mobile-menu"
             aria-label="Menú administrativo móvil"
-            className="fixed inset-x-3 top-[76px] z-50 max-h-[70vh] overflow-y-auto rounded-2xl border border-cyan-400/20 bg-[#09192E] p-4 shadow-2xl shadow-black/60 md:hidden"
+            className="barra fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-50 max-h-[75vh] overflow-y-auto rounded-t-3xl border-t p-4 md:hidden"
           >
             {NAV_GROUPS.map((group) => (
               <div key={group.title} className="mb-4 last:mb-0">
@@ -363,13 +337,19 @@ export default function AdminShell({ children }) {
                   >
                     <Icon className="text-xl" />
                     <span className="flex-1">{label}</span>
-                    {href === '/admin/pedidos' && pending > 0 && (
-                      <span className="rounded-full bg-red-500 px-2 text-xs text-white">{pending}</span>
-                    )}
+                    <Num n={badge[href]} />
                   </Link>
                 ))}
               </div>
             ))}
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <Link href="/" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-xl bg-white/5 py-3 text-sm font-semibold text-slate-300">
+                <MdOpenInNew className="text-lg" /> Ver tienda
+              </Link>
+              <button onClick={logout} className="flex items-center justify-center gap-2 rounded-xl bg-red-400/10 py-3 text-sm font-semibold text-red-300">
+                <MdLogout className="text-lg" /> Cerrar sesión
+              </button>
+            </div>
           </nav>
         )}
 
@@ -386,20 +366,29 @@ export default function AdminShell({ children }) {
         )}
         <main className="mx-auto max-w-7xl px-4 pb-28 pt-6 md:px-7 md:pb-10 md:pt-8">{children}</main>
 
-        <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-cyan-400/20 bg-[#09192E]/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_30px_rgba(0,0,0,0.3)] backdrop-blur-xl md:hidden">
+        <nav aria-label="Navegación principal" className="barra fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t pb-[env(safe-area-inset-bottom)] md:hidden">
           {MOBILE_NAV.map(([href, label, Icon]) => (
             <Link
               key={href}
               href={href}
-              className={'relative flex min-h-[56px] flex-col items-center justify-center gap-1 py-2 text-[11px] font-bold transition-colors ' + (active(href) ? 'text-[#00D9FF]' : 'text-slate-400')}
+              aria-current={active(href) ? 'page' : undefined}
+              className={'relative flex min-h-[60px] flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors ' + (active(href) && !mobileOpen ? 'text-[#00D9FF]' : 'text-slate-400')}
             >
               <Icon className="text-2xl" />
               {label}
-              {href === '/admin/pedidos' && pending > 0 && (
-                <span className="absolute right-[28%] top-1.5 rounded-full bg-red-500 px-1.5 text-[10px] text-white">{pending}</span>
-              )}
+              <Num n={badge[href]} className="absolute left-1/2 top-1.5 ml-1.5" />
             </Link>
           ))}
+          <button
+            type="button"
+            onClick={() => setMobileOpen((v) => !v)}
+            aria-expanded={mobileOpen}
+            aria-controls="admin-mobile-menu"
+            className={'flex min-h-[60px] flex-col items-center justify-center gap-1 text-[11px] font-semibold ' + (mobileOpen || !MOBILE_NAV.some(([h]) => active(h)) ? 'text-[#00D9FF]' : 'text-slate-400')}
+          >
+            {mobileOpen ? <MdClose className="text-2xl" /> : <MdMenu className="text-2xl" />}
+            Más
+          </button>
         </nav>
       </div>
     </Ctx.Provider>

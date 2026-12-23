@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { MdPendingActions, MdPaid, MdTrendingUp, MdDoneAll, MdArrowForward, MdStorefront, MdBolt } from 'react-icons/md';
+import { MdPendingActions, MdPaid, MdTrendingUp, MdDoneAll, MdArrowForward, MdErrorOutline, MdAccountBalanceWallet } from 'react-icons/md';
 import { useAdmin } from '@/components/admin/AdminShell';
 import { Kpi, ST, bs, ago, pretty } from '@/components/admin/ui';
 
@@ -21,39 +21,50 @@ export default function Resumen() {
   const topMax = Math.max(1, ...data.top.map((t) => t.total));
   const gan = data.ganancia || {};
   const recientes = data.recientes || [];
+  const enProceso = Math.max(0, data.counts.PAGADO - (data.fallidas || 0));
+  const atender = [
+    [data.fallidas, 'Entregas con problema', 'El cliente ya pagó', '/admin/pedidos?tab=PAGADO', MdErrorOutline, 'border-red-400/40 bg-red-400/10 text-red-300'],
+    [data.porRevisar, 'Pagos por revisar', 'Llegó dinero sin pedido claro', '/admin/pagos', MdAccountBalanceWallet, 'border-amber-400/40 bg-amber-400/10 text-amber-300'],
+    [enProceso, 'Por entregar', 'Pagados, falta la entrega', '/admin/pedidos?tab=PAGADO', MdPaid, 'border-sky-400/40 bg-sky-400/10 text-sky-300'],
+  ].filter(([n]) => n > 0);
 
   return (
     <div className="space-y-6">
-      <section className="relative overflow-hidden rounded-3xl border border-cyan-400/40 bg-gradient-to-r from-[#123D64] via-[#102B4B] to-[#09192E] p-5 shadow-2xl shadow-black/10 md:p-7">
-        <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-cyan-500/10 blur-3xl" />
-        <div className="relative flex flex-wrap items-center justify-between gap-5">
-          <div>
-            <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-cyan-300">
-              <MdBolt className="text-lg" /> Centro de operaciones
-            </div>
-            <h2 className="text-2xl font-extrabold tracking-tight text-white md:text-3xl">Resumen de tu negocio</h2>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-400">
-              Controla las ventas, supervisa pedidos y administra tu tienda desde un solo lugar.
-            </p>
+      <section>
+        <h2 className="mb-3 text-base font-bold text-white">Para atender</h2>
+        {atender.length === 0 ? (
+          <div className="flex items-center gap-3 rounded-2xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-4 text-sm font-semibold text-emerald-300">
+            <MdDoneAll className="shrink-0 text-2xl" /> Todo al día. No hay nada por resolver.
           </div>
-          <Link href="/" target="_blank" rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-xl border border-cyan-400/60 bg-cyan-400/20 px-4 py-3 text-sm font-bold text-[#7DEEFF] transition hover:bg-cyan-400/35">
-            <MdStorefront className="text-xl" /> Ver tienda <MdArrowForward />
-          </Link>
-        </div>
+        ) : (
+          <div className="grid gap-2 md:grid-cols-3">
+            {atender.map(([n, titulo, detalle, href, Icon, tono]) => (
+              <Link key={titulo} href={href} className={'flex items-center gap-3 rounded-2xl border px-4 py-3.5 transition active:scale-[0.99] ' + tono}>
+                <Icon className="shrink-0 text-2xl" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold text-white">{titulo}</span>
+                  <span className="block text-xs text-white/60">{detalle}</span>
+                </span>
+                <span className="text-2xl font-bold">{n}</span>
+                <MdArrowForward className="shrink-0" />
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi icon={MdTrendingUp} label="Ventas hoy" value={bs(data.hoy.total)} hint={data.hoy.n + ' pedidos' + (gan.hoy == null ? '' : ' · ganancia ' + bs(gan.hoy))} accent="bg-emerald-400/15 text-emerald-300" />
-        <Kpi icon={MdDoneAll} label="Ventas del mes" value={bs(data.mes.total)} hint={data.mes.n + ' pedidos' + (gan.mes == null ? '' : ' · ganancia ' + bs(gan.mes))} accent="bg-white/10 text-white/70" />
-        <Kpi icon={MdPendingActions} label="Pendientes" value={data.counts.PENDIENTE} hint="Esperando pago" accent="bg-yellow-300/15 text-yellow-300" />
-        <Kpi icon={MdPaid} label="Por entregar" value={data.counts.PAGADO} hint="Pagados sin entregar" accent="bg-sky-400/15 text-sky-300" />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <Kpi icon={MdTrendingUp} label="Ventas de hoy" value={bs(data.hoy.total)} hint={data.hoy.n + ' pedidos' + (gan.hoy == null ? '' : ' · ganancia ' + bs(gan.hoy))} accent="bg-emerald-400/15 text-emerald-300" />
+        <Kpi icon={MdPaid} label="Ventas del mes" value={bs(data.mes.total)} hint={data.mes.n + ' pedidos' + (gan.mes == null ? '' : ' · ganancia ' + bs(gan.mes))} accent="bg-sky-400/15 text-sky-300" />
+        <Link href="/admin/pedidos?tab=PENDIENTE" className="col-span-2 flex items-center justify-between rounded-2xl border border-white/10 bg-zinc-950/80 px-4 py-3.5 text-sm lg:col-span-1">
+          <span className="flex items-center gap-3 text-white/70"><MdPendingActions className="text-xl text-yellow-300" /> Pedidos sin pagar</span>
+          <span className="flex items-center gap-2 text-lg font-bold text-white">{data.counts.PENDIENTE} <MdArrowForward className="text-base text-white/40" /></span>
+        </Link>
       </div>
 
       <section className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#142F50] to-[#0A192F] p-5 shadow-xl shadow-black/10 md:p-6">
         <div className="mb-5 flex items-end justify-between gap-3">
           <div>
-            <div className="mb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#00D9FF]">Análisis comercial</div>
             <h2 className="text-base font-bold text-white">Ventas últimos 7 días</h2>
           </div>
           <span className="font-display text-xl font-bold">{bs(total7)}</span>
@@ -79,7 +90,6 @@ export default function Resumen() {
       <section className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#142F50] to-[#0A192F] p-5 shadow-xl shadow-black/10 md:p-6">
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <div className="mb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#00D9FF]">Actividad reciente</div>
             <h2 className="text-base font-bold text-white">Últimos pedidos</h2>
           </div>
           <Link href="/admin/pedidos" className="flex items-center gap-1 text-xs font-bold text-yellow-300">
@@ -91,7 +101,7 @@ export default function Resumen() {
           {recientes.map((o) => {
             const st = ST[o.status] || ST.EXPIRADO;
             return (
-              <div key={o.id} className="flex items-center justify-between gap-3 rounded-2xl bg-white/5 px-3 py-2.5">
+              <Link key={o.id} href={'/admin/pedidos?tab=todos&q=' + o.code} className="flex items-center justify-between gap-3 rounded-2xl bg-white/5 px-3 py-2.5">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-sm font-bold text-yellow-300">{o.code}</span>
@@ -103,7 +113,7 @@ export default function Resumen() {
                   <div className="text-sm font-bold">{bs(o.price)}</div>
                   <div className="text-[11px] text-white/40">{ago(o.created_at)}</div>
                 </div>
-              </div>
+              </Link>
             );
           })}
         </div>

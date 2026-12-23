@@ -555,7 +555,7 @@ export default function AdminGames() {
     <div>
       <ServiceForm onDone={load} />
       <div className="mb-4 rounded-xl border border-cyan-400/15 bg-[#102B49]/70 px-4 py-3 text-sm font-semibold text-slate-300">
-        {activos} publicados · {list.length - activos - ocultos} en mantenimiento · {ocultos} ocultos
+        {activos} publicados · {list.length - activos - ocultos} pausados · {ocultos} ocultos
       </div>
       {note && <div className="mb-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">{note}</div>}
       {err && <div className="mb-3 rounded-2xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-200">{err}</div>}
@@ -574,12 +574,12 @@ export default function AdminGames() {
                   <div className="truncate font-extrabold text-white">{g.name}</div>
                   <div className={'mt-0.5 flex items-center gap-1.5 text-xs font-semibold ' + (g.state === 'oculto' ? 'text-slate-400' : g.maintenance ? 'text-amber-300' : 'text-emerald-300')}>
                     <span className={'h-1.5 w-1.5 rounded-full ' + (g.state === 'oculto' ? 'bg-slate-400' : g.maintenance ? 'bg-amber-400' : 'bg-emerald-400')} />
-                    {g.state === 'oculto' ? 'Oculto' : g.maintenance ? 'En mantenimiento' : 'Publicado'}
+                    {g.state === 'oculto' ? 'Oculto' : g.maintenance ? 'Pausado (en mantenimiento)' : 'Publicado'}
                     {!g.canToggle && ' · sin paquetes'}
                   </div>
                 </div>
               </div>
-              <div className="mt-3">
+              <div className="mt-3 grid grid-cols-2 gap-2">
                 <Switch
                   label="Publicado"
                   on={g.state !== 'oculto'}
@@ -594,10 +594,8 @@ export default function AdminGames() {
                     }
                   }}
                 />
-              </div>
-              <div className="mt-2">
                 <Switch
-                  label="En mantenimiento"
+                  label="Pausado"
                   on={g.state === 'mantenimiento'}
                   color="bg-amber-500"
                   disabled={busy === g.slug || g.state === 'oculto' || !g.canToggle}
@@ -605,7 +603,7 @@ export default function AdminGames() {
                 />
               </div>
               {!g.canToggle && <p className="mt-2 text-xs text-amber-300">Sin paquetes: agrega uno para poder publicarlo.</p>}
-              <div className={'mt-3 grid gap-2 grid-cols-2'}>
+              <div className="mt-2 flex gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -613,18 +611,19 @@ export default function AdminGames() {
                     setSection('paquetes');
                     setPnote(null);
                   }}
-                  className="rounded-xl border border-cyan-400/30 bg-[#163554]/70 px-3 py-2.5 text-sm font-bold text-cyan-100"
+                  className="min-h-[44px] flex-1 rounded-xl border border-cyan-400/30 bg-[#163554]/70 px-3 text-sm font-bold text-cyan-100"
                 >
-                  Editar
+                  Editar precios e imágenes
                 </button>
                 {g.slug && (
                   <button
                     type="button"
                     disabled={busy === g.slug}
                     onClick={() => removeGame(g)}
-                    className="rounded-xl border border-red-400/40 bg-red-400/10 px-3 py-2.5 text-sm font-bold text-red-200 disabled:opacity-40"
+                    aria-label={'Eliminar ' + g.name}
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-red-400/30 text-red-300 disabled:opacity-40"
                   >
-                    Eliminar
+                    <MdDelPkg className="text-xl" />
                   </button>
                 )}
               </div>
