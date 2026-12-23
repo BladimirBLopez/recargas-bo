@@ -4,6 +4,17 @@
       "regions": [
         "gru1"
       ]
+    },
+    "app/api/pago/binance/route.js": {
+      "regions": [
+        "gru1"
+      ]
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/pago/binance",
+      "schedule": "0 12 * * *"
+    }
+  ]
 }

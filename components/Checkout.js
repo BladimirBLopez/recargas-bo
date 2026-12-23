@@ -11,6 +11,7 @@ import {
 } from 'react-icons/md';
 import { motion } from 'framer-motion';
 import OrderPay from '@/components/OrderPay';
+import { useCripto, aceptaCripto } from '@/components/useCripto';
 import GameImg from '@/components/GameImg';
 import FFDiscountOffer from '@/components/FFDiscountOffer';
 import styles from './CheckoutPackages.module.css';
@@ -104,6 +105,9 @@ export default function Checkout({ game }) {
   }, [game.slug]);
 
   const pkg = game.packages.find((p) => p.id === pkgId);
+  const cripto = useCripto();
+  const criptoOk = pkg ? aceptaCripto(cripto, pkg.price) : Boolean(cripto?.activo);
+  const metodo = (payMethod === 'usdt' && criptoOk) || (payMethod === 'binance' && cripto?.binance) ? payMethod : 'bank';
   const secName = (id, d) => (game.sections || []).find((s) => s.id === id)?.name || d;
   const sectionTabs = [
     {
@@ -264,7 +268,7 @@ export default function Checkout({ game }) {
     return (
       <>
         <style>{'#mas-juegos{display:none}'}</style>
-        <OrderPay order={order} initialMethod={payMethod} onBack={() => setOrder(null)} />
+        <OrderPay order={order} initialMethod={metodo} onBack={() => setOrder(null)} />
       </>
     );
   }
@@ -620,7 +624,7 @@ export default function Checkout({ game }) {
 
       <Step n="3" title="Método de pago">
         <div className="space-y-3">
-          <div onClick={() => setPayMethod('bank')} className={'flex cursor-pointer items-center gap-3 rounded-2xl border-2 p-4 ' + (payMethod === 'bank' ? 'border-yellow-300 bg-yellow-300/10' : 'border-white/10 bg-zinc-950')}>
+          <div onClick={() => setPayMethod('bank')} className={'flex cursor-pointer items-center gap-3 rounded-2xl border-2 p-4 ' + (metodo === 'bank' ? 'border-yellow-300 bg-yellow-300/10' : 'border-white/10 bg-zinc-950')}>
             <span className="grid h-11 w-11 place-items-center rounded-xl bg-yellow-300 text-black">
               <MdQrCode2 size={26} />
             </span>
@@ -628,20 +632,37 @@ export default function Checkout({ game }) {
               <span className="block font-display text-lg font-bold uppercase">QR bancario</span>
               <span className="block text-sm text-white/60">Paga desde la app de cualquier banco de Bolivia</span>
             </span>
-            <span className={'grid h-6 w-6 place-items-center rounded-full border-2 ' + (payMethod === 'bank' ? 'border-yellow-300' : 'border-white/20')}>
-              {payMethod === 'bank' && <span className="h-3 w-3 rounded-full bg-yellow-300" />}
+            <span className={'grid h-6 w-6 place-items-center rounded-full border-2 ' + (metodo === 'bank' ? 'border-yellow-300' : 'border-white/20')}>
+              {metodo === 'bank' && <span className="h-3 w-3 rounded-full bg-yellow-300" />}
             </span>
           </div>
-          <div onClick={() => setPayMethod('usdt')} className={'flex cursor-pointer items-center gap-3 rounded-2xl border-2 p-4 ' + (payMethod === 'usdt' ? 'border-yellow-300 bg-yellow-300/10' : 'border-white/10 bg-zinc-950')}>
-            <span className={'grid h-11 w-11 place-items-center rounded-xl text-xl font-extrabold ' + (payMethod === 'usdt' ? 'bg-yellow-300 text-black' : 'bg-white/10')}>₮</span>
+          {cripto?.binance && (
+          <div onClick={() => setPayMethod('binance')} className={'flex cursor-pointer items-center gap-3 rounded-2xl border-2 p-4 ' + (metodo === 'binance' ? 'border-yellow-300 bg-yellow-300/10' : 'border-white/10 bg-zinc-950')}>
+            <span className={'grid h-11 w-11 place-items-center rounded-xl text-xl font-extrabold ' + (metodo === 'binance' ? 'bg-yellow-300 text-black' : 'bg-white/10')}>B</span>
             <span className="flex-1">
-              <span className="block font-display text-lg font-bold uppercase">USDT (TRC20)</span>
-              <span className="block text-sm text-white/60">Paga con criptomoneda por la red TRON</span>
+              <span className="block font-display text-lg font-bold uppercase">Binance</span>
+              <span className="block text-sm text-white/60">Envía USDT a nuestro Binance ID, sin comisión</span>
             </span>
-            <span className={'grid h-6 w-6 place-items-center rounded-full border-2 ' + (payMethod === 'usdt' ? 'border-yellow-300' : 'border-white/20')}>
-              {payMethod === 'usdt' && <span className="h-3 w-3 rounded-full bg-yellow-300" />}
+            <span className={'grid h-6 w-6 place-items-center rounded-full border-2 ' + (metodo === 'binance' ? 'border-yellow-300' : 'border-white/20')}>
+              {metodo === 'binance' && <span className="h-3 w-3 rounded-full bg-yellow-300" />}
             </span>
           </div>
+          )}
+          {criptoOk && (
+          <div onClick={() => setPayMethod('usdt')} className={'flex cursor-pointer items-center gap-3 rounded-2xl border-2 p-4 ' + (metodo === 'usdt' ? 'border-yellow-300 bg-yellow-300/10' : 'border-white/10 bg-zinc-950')}>
+            <span className={'grid h-11 w-11 place-items-center rounded-xl text-xl font-extrabold ' + (metodo === 'usdt' ? 'bg-yellow-300 text-black' : 'bg-white/10')}>₮</span>
+            <span className="flex-1">
+              <span className="block font-display text-lg font-bold uppercase">USDT (BEP20)</span>
+              <span className="block text-sm text-white/60">Paga desde cualquier billetera, por la red BSC</span>
+            </span>
+            <span className={'grid h-6 w-6 place-items-center rounded-full border-2 ' + (metodo === 'usdt' ? 'border-yellow-300' : 'border-white/20')}>
+              {metodo === 'usdt' && <span className="h-3 w-3 rounded-full bg-yellow-300" />}
+            </span>
+          </div>
+          )}
+          {cripto?.activo && pkg && !criptoOk && (
+            <p className="px-1 text-xs text-white/50">El pago con USDT está disponible en recargas desde Bs {cripto.minBs}.</p>
+          )}
           <div className="flex items-center gap-3 rounded-2xl border-2 border-white/10 bg-zinc-950 p-4 opacity-50">
             <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/10">
               <MdAccountBalanceWallet size={24} />

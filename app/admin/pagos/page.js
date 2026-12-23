@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState, useCallback } from 'react';
+import CriptoPagos from '@/components/admin/CriptoPagos';
 
 const card = 'rounded-2xl border border-white/10 bg-zinc-950/80 p-4';
 const btn = 'rounded-xl bg-gradient-to-r from-yellow-300 to-orange-400 px-3 py-2 text-xs font-bold text-black active:scale-95 disabled:opacity-50';
@@ -71,6 +72,7 @@ export default function Pagos() {
 
   return (
     <div className="space-y-4 pb-24">
+      <CriptoPagos />
       <p className="text-sm text-white/60">
         Pagos que llegaron al correo y no se pudieron asignar solos. Elige el pedido correcto o descarta el pago si es repetido.
       </p>

@@ -5,10 +5,17 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { MdArrowBack, MdFileDownload, MdCheckCircle, MdError, MdFlashOn, MdAccessTime } from 'react-icons/md';
 import { FaWhatsapp } from 'react-icons/fa';
 import { useSettings } from '@/components/SettingsProvider';
+import BinancePay from '@/components/BinancePay';
+import { useCripto, aceptaCripto } from '@/components/useCripto';
 
 const OK = ['PAGADO', 'ENTREGADO'];
 const BAD = ['CANCELADO', 'EXPIRADO'];
 const LATE_MS = 90 * 1000;
+const SIN_CRIPTO = {
+  cripto_no_disponible: 'El pago con USDT no está disponible por ahora. Usa el QR bancario.',
+  monto_bajo: 'Esta recarga es muy pequeña para pagar con USDT. Usa el QR bancario.',
+};
+const EN_CAMINO = ['confirming', 'confirmed', 'sending', 'finished'];
 
 function Row({ k, v }) {
   return (
@@ -174,7 +181,15 @@ export default function OrderPay({ order, onBack, initialMethod = 'bank' }) {
   const [status, setStatus] = useState('PENDIENTE');
   const [late, setLate] = useState(false);
   const [returned, setReturned] = useState(false);
-  const [method, setMethod] = useState(initialMethod === 'usdt' ? 'usdt' : 'bank');
+  const [method, setMethod] = useState(['usdt', 'binance'].includes(initialMethod) ? initialMethod : 'bank');
+  const cripto = useCripto();
+  const metodos = [
+    ['bank', 'QR bancario'],
+    (cripto?.binance || method === 'binance') && ['binance', 'Binance'],
+    (aceptaCripto(cripto, order.price) || method === 'usdt') && ['usdt', 'USDT (BEP20)'],
+  ].filter(Boolean);
+  const [npStatus, setNpStatus] = useState(null);
+  const [copiado, setCopiado] = useState('');
   const [usdt, setUsdt] = useState(null);
   const [usdtErr, setUsdtErr] = useState(null);
   const [now, setNow] = useState(Date.now());
@@ -249,6 +264,7 @@ export default function OrderPay({ order, onBack, initialMethod = 'bank' }) {
           error: false,
         });
 
+        setNpStatus(d.cripto || null);
         setStatus(d.status);
       } catch (e) {
         if (!stop) setPaymentInfo({
@@ -297,7 +313,7 @@ export default function OrderPay({ order, onBack, initialMethod = 'bank' }) {
   useEffect(() => {
     if (method !== 'usdt' || usdt || usdtErr) return;
     let stop = false;
-    fetch('/api/pago/usdt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: order.code }) })
+    fetch('/api/pago/cripto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: order.code }) })
       .then((r) => r.json().then((d) => ({ ok: r.ok, d })))
       .then(({ ok, d }) => {
         if (stop) return;
@@ -312,7 +328,11 @@ export default function OrderPay({ order, onBack, initialMethod = 'bank' }) {
     return () => clearInterval(t);
   }, [usdt]);
   const usdtLeft = usdt ? usdt.expiresAt - now : 0;
-  const copy = (v) => { try { navigator.clipboard.writeText(String(v)); } catch (e) {} };
+  const copy = (v, k) => {
+    try {
+      navigator.clipboard.writeText(String(v)).then(() => { setCopiado(k); setTimeout(() => setCopiado(''), 2000); }).catch(() => {});
+    } catch (e) {}
+  };
   const { whatsapp, payment_qr } = useSettings();
   const pkgQr = '/api/pago/qr?code=' + encodeURIComponent(order.code);
   const qrUrl = pkgQr || payment_qr || '/qr-pago.png';
@@ -550,40 +570,59 @@ export default function OrderPay({ order, onBack, initialMethod = 'bank' }) {
             transition={{ duration: 0.25 }}
             className="space-y-6"
           >
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setMethod('bank')} className={'rounded-2xl border px-3 py-3 text-sm font-bold ' + (method === 'bank' ? 'border-yellow-300 bg-yellow-300/10 text-yellow-300' : 'border-white/10 text-white/60')}>QR bancario</button>
-              <button type="button" onClick={() => setMethod('usdt')} className={'rounded-2xl border px-3 py-3 text-sm font-bold ' + (method === 'usdt' ? 'border-yellow-300 bg-yellow-300/10 text-yellow-300' : 'border-white/10 text-white/60')}>USDT (TRC20)</button>
-            </div>
+            {metodos.length > 1 && (
+              <div className={'grid gap-2 ' + (metodos.length === 3 ? 'grid-cols-3' : 'grid-cols-2')}>
+                {metodos.map(([k, nombre]) => (
+                  <button key={k} type="button" onClick={() => setMethod(k)} className={'rounded-2xl border px-2 py-3 text-sm font-bold ' + (method === k ? 'border-yellow-300 bg-yellow-300/10 text-yellow-300' : 'border-white/10 text-white/60')}>{nombre}</button>
+                ))}
+              </div>
+            )}
+            {method === 'binance' && <BinancePay code={order.code} />}
             {method === 'usdt' && (
               <div className="space-y-4 rounded-3xl border border-white/10 bg-zinc-950/80 p-5 text-sm text-white/80">
                 {usdtErr ? (
                   <div className="space-y-3 text-center">
-                    <p>{usdtErr === 'usdt_no_configurado' ? 'El pago con USDT no está disponible por ahora. Usa el QR bancario.' : 'No se pudo preparar el pago con USDT.'}</p>
-                    {usdtErr !== 'usdt_no_configurado' && (
+                    <p>{SIN_CRIPTO[usdtErr] ? SIN_CRIPTO[usdtErr] : 'No se pudo preparar el pago con USDT.'}</p>
+                    {!SIN_CRIPTO[usdtErr] && (
                       <button type="button" onClick={() => setUsdtErr(null)} className="rounded-xl border border-white/20 px-4 py-2 font-bold">Reintentar</button>
                     )}
                   </div>
                 ) : !usdt ? (
                   <p className="text-center text-white/60">Preparando tu pago…</p>
+                ) : EN_CAMINO.includes(npStatus) ? (
+                  <div className="space-y-2 text-center">
+                    <p className="text-lg font-bold text-green-400">¡Vimos tu pago!</p>
+                    <p>Falta que la red lo confirme. Toma unos minutos. No envíes otro pago.</p>
+                  </div>
+                ) : npStatus === 'partially_paid' ? (
+                  <div className="space-y-2 text-center">
+                    <p className="text-lg font-bold text-yellow-300">Tu pago llegó incompleto</p>
+                    <p>Ya avisamos a la tienda. No envíes otro pago: escríbenos por WhatsApp con tu código {order.code}.</p>
+                    <a href={wa(`Hola, mi pago en USDT del pedido ${order.code} llegó incompleto`)} target="_blank" rel="noreferrer" className="inline-block rounded-xl border border-white/20 px-4 py-2 font-bold">Escribir por WhatsApp</a>
+                  </div>
                 ) : usdtLeft <= 0 ? (
                   <div className="space-y-3 text-center">
-                    <p>Este pago expiró. No envíes USDT a esta dirección.</p>
+                    <p>Se acabó el tiempo. Si ya enviaste el pago, espera aquí: lo seguimos buscando. Si no pagaste, genera otro.</p>
                     <button type="button" onClick={() => { setUsdt(null); setUsdtErr(null); }} className="rounded-xl border border-white/20 px-4 py-2 font-bold">Generar otro pago</button>
                   </div>
                 ) : (
                   <>
                     <p className="rounded-2xl border border-yellow-300/40 bg-yellow-300/10 p-3 font-bold text-yellow-300">
-                      Envía solo USDT por la red TRON (TRC20) y el monto EXACTO. Otra red u otro monto no se confirma solo.
+                      Envía solo USDT por la red BEP20 (BSC). Si usas otra red, puedes perder tu dinero.
                     </p>
                     <div>
-                      <p className="text-xs text-white/50">Monto exacto</p>
+                      <p className="text-xs text-white/50">Debe llegar exactamente</p>
                       <p className="text-3xl font-extrabold text-yellow-300">{usdt.amountUsdt} USDT</p>
-                      <button type="button" onClick={() => copy(usdt.amountUsdt)} className="mt-1 text-xs font-bold underline">Copiar monto</button>
+                      <button type="button" onClick={() => copy(usdt.amountUsdt, 'm')} className="mt-1 text-xs font-bold underline">{copiado === 'm' ? 'Copiado ✔' : 'Copiar monto'}</button>
+                    </div>
+                    <p className="text-xs text-white/60">Si tu billetera descuenta comisión, súmala para que llegue el monto completo.</p>
+                    <div className="mx-auto w-52 max-w-full rounded-2xl bg-white p-2">
+                      <img src={usdt.qr} alt="QR con la dirección para pagar en USDT BEP20" className="h-auto w-full" />
                     </div>
                     <div>
                       <p className="text-xs text-white/50">Dirección ({usdt.network})</p>
                       <p className="break-all font-mono text-xs">{usdt.address}</p>
-                      <button type="button" onClick={() => copy(usdt.address)} className="mt-1 text-xs font-bold underline">Copiar dirección</button>
+                      <button type="button" onClick={() => copy(usdt.address, 'd')} className="mt-1 text-xs font-bold underline">{copiado === 'd' ? 'Copiado ✔' : 'Copiar dirección'}</button>
                     </div>
                     <p className="text-center text-xs text-white/60">
                       Tiempo para pagar: {Math.floor(usdtLeft / 60000)}:{String(Math.floor((usdtLeft % 60000) / 1000)).padStart(2, '0')}
@@ -592,7 +631,7 @@ export default function OrderPay({ order, onBack, initialMethod = 'bank' }) {
                 )}
               </div>
             )}
-            <div className={'space-y-4 rounded-3xl border border-white/10 bg-zinc-950/80 p-5' + (method === 'usdt' ? ' hidden' : '')}>
+            <div className={'space-y-4 rounded-3xl border border-white/10 bg-zinc-950/80 p-5' + (method !== 'bank' ? ' hidden' : '')}>
               <ol className="list-decimal space-y-1 pl-5 text-sm text-white/80">
                 <li>Descarga el QR (o escanéalo desde otro celular).</li>
                 <li>

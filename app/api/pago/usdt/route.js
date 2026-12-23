@@ -1,6 +1,6 @@
 import { sql } from '../../../../lib/db.js';
 import { limited } from '../../../../lib/ratelimit.js';
-import { crearPagoUsdt } from '../../../../lib/usdt.js';
+import { crearPagoUsdt, trc20Activo } from '../../../../lib/usdt.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -10,6 +10,7 @@ function json(body, status = 200) {
 }
 
 export async function POST(req) {
+  if (!trc20Activo()) return json({ error: 'usdt_no_configurado' }, 503);
   const ip = (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim();
   if (await limited('usdt:' + ip, 20)) return json({ error: 'limite' }, 429);
   let body;

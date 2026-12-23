@@ -1,5 +1,6 @@
 'use client';
 import SocialsCard from '@/components/admin/SocialsCard';
+import CriptoConfig from '@/components/admin/CriptoConfig';
 import { useEffect, useRef, useState } from 'react';
 import { FaWhatsapp } from 'react-icons/fa';
 import { MdCampaign, MdQrCode2, MdVpnKey, MdCheckCircle, MdErrorOutline } from 'react-icons/md';
@@ -301,6 +302,8 @@ export default function Ajustes() {
           PNG o JPG, máximo 5 MB. Los QR anteriores se conservan en Cloudinary.
         </p>
       </div>
+
+      <CriptoConfig />
 
       <div className={card}>
         <Head icon={MdVpnKey} title="Seguridad — contraseña del administrador"
