@@ -2,6 +2,7 @@ import { sql } from '../../../../lib/db.js';
 import { revisarUsdt } from '../../../../lib/usdt-check.js';
 import { trc20Activo } from '../../../../lib/usdt.js';
 import { revisarPedido } from '../../../../lib/nowpayments.js';
+import { maybeRefreshRelsOrder } from '../../../../lib/rels.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -16,6 +17,7 @@ export async function GET(req) {
   try {
     if (trc20Activo()) await revisarUsdt(code);
     const cripto = await revisarPedido(code);
+    await maybeRefreshRelsOrder(code);
     const rows = await sql()`SELECT status, payment_mode, price, co_status FROM orders WHERE code = ${code}`;
     if (!rows[0]) return json({ error: 'no_existe' }, 404);
     return json({

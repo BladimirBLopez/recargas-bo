@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 const ERR = {
-  cobro_manual_no_configurado: 'Falta activar el cobro manual en el servidor.',
+  rels_no_configurada: 'Falta configurar RELS_API_KEY en el servidor.',
   sin_precios_activos: 'Debe quedar al menos un precio activo.',
   horario_invalido: 'Horario no válido: la apertura va antes del cierre (de 0 a 23).',
   vigencia_invalida: 'La vigencia debe ser de 1 a 168 horas.',
@@ -19,10 +19,10 @@ const ERR = {
 };
 
 const input =
-  'w-full rounded-xl border border-white/15 bg-zinc-900 px-3 py-2.5 text-base text-white outline-none placeholder:text-white/30 focus:border-yellow-300';
+  'w-full min-w-0 rounded-xl border border-white/10 bg-[#090e18] px-3 py-3 text-base text-white outline-none transition placeholder:text-white/30 hover:border-white/20 focus:border-yellow-300/70 focus:ring-2 focus:ring-yellow-300/10';
 const btn =
-  'rounded-xl bg-gradient-to-r from-yellow-300 to-orange-400 px-4 py-2.5 font-bold text-black disabled:opacity-50';
-const ghost = 'rounded-xl border border-white/20 px-4 py-2.5 font-bold text-white disabled:opacity-50';
+  'inline-flex min-h-11 items-center justify-center rounded-xl bg-gradient-to-r from-yellow-300 to-orange-400 px-4 py-2.5 text-sm font-extrabold text-black shadow-lg shadow-amber-950/20 transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-200 disabled:cursor-not-allowed disabled:opacity-50';
+const ghost = 'inline-flex min-h-11 items-center justify-center rounded-xl border border-white/15 bg-white/[0.03] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-white/[0.07] disabled:cursor-not-allowed disabled:opacity-50';
 
 async function call(method, body) {
   const r = await fetch('/api/admin/ff-descuento/config', {
@@ -200,22 +200,38 @@ export default function FFDiscountConfig() {
   const num2 = (e) => e.target.value.replace(/\D/g, '');
 
   return (
-    <div className="space-y-4 rounded-2xl border border-white/10 bg-zinc-950/80 p-5">
+    <div className="space-y-5 rounded-2xl border border-white/10 bg-gradient-to-b from-[#111827] to-[#090d15] p-4 shadow-xl shadow-black/20 sm:p-5 lg:p-6">
       <div>
         <h2 className="text-lg font-bold text-white">Configuración del descuento</h2>
         <p className="mt-1 text-sm text-white/60">
-          Precios, horario y vigencia. Los precios activos tienen que ser enteros en Bs.
+          Los precios activos se cobran en Bs. El horario aplica al checkout automático; la vigencia conserva compatibilidad con solicitudes antiguas.
         </p>
+      </div>
+
+      <div className="rounded-xl border border-sky-400/20 bg-sky-400/5 p-4">
+        <h3 className="font-bold text-sky-200">Ofertas por ID de Rels Store</h3>
+        <p className="mt-1 text-sm text-white/65">
+          Al consultar un ID, las ofertas se comparan con estos paquetes. Configura el nombre como 100+10 o 5600+560 y define tu precio en Bs.
+        </p>
+        <p className="mt-2 text-xs text-white/55">
+          API key del servidor: {data.relsApiConfigured ? 'configurada' : 'falta RELS_API_KEY'} · agrega RELS_API_KEY como variable secreta; no reemplaces las credenciales de Google. Rels requiere tener activo el plan Ofertas por ID.
+        </p>
+        <div className="mt-3 grid gap-2 rounded-lg border border-white/10 bg-black/20 p-3 text-xs sm:grid-cols-2">
+          <p className="text-white/65"><span className="font-bold text-sky-200">Consulta:</span> ofertas personales de Rels Store y catalogo de productos.</p>
+          <p className="text-white/65"><span className="font-bold text-amber-200">Flujo:</span> El aviso de pago automatizado confirma el cobro; Rels procesa la entrega usando el saldo de tu cuenta.</p>
+        </div>
+        <p className="mt-2 text-xs text-white/45">
+          Rels cobra su costo de proveedor en PEN desde tu saldo. El precio configurado aqui es lo que paga el cliente en Bs. Si el proveedor devuelve o rechaza el pedido, quedara visible para revision y devolucion al cliente.
+        </p>
+        <p className="mt-2 text-xs text-white/55">Webhook: {data.relsWebhookConfigured ? 'secreto configurado' : 'opcional; agrega RELS_WEBHOOK_SECRET para actualizaciones en tiempo real'} - La tienda tambien consulta el estado automaticamente.</p>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-zinc-900 p-4">
         <div>
           <div className={'font-bold ' + (on ? 'text-emerald-300' : 'text-amber-300')}>
-            {on ? 'Promoción encendida' : 'Promoción apagada'}
+            {on ? 'Promocion encendida' : 'Promocion apagada'}
           </div>
-          {!data.manualReady && (
-            <p className="mt-1 text-xs text-amber-300">Para encenderla falta activar el cobro manual en el servidor.</p>
-          )}
+          {!data.relsApiConfigured && <p className="mt-1 text-xs text-amber-300">Para encenderla falta configurar RELS_API_KEY.</p>}
         </div>
         <button
           type="button"
@@ -228,7 +244,9 @@ export default function FFDiscountConfig() {
       </div>
       {note('promo')}
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="rounded-2xl border border-white/[0.08] bg-[#0b111b] p-4 sm:p-5">
+      <div className="mb-3"><p className="text-sm font-bold text-white">Horario del checkout</p><p className="mt-1 text-xs text-white/45">Controla cuándo se pueden consultar y comprar ofertas · hora de Bolivia</p></div>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
         <label className="text-xs font-medium text-white/70">
           Apertura (hora)
           <input
@@ -257,10 +275,9 @@ export default function FFDiscountConfig() {
           />
         </label>
       </div>
-      <p className="text-xs text-white/40">Horario en hora de Bolivia.</p>
       <button
         type="button"
-        className={btn}
+        className={btn + ' mt-3 w-full'}
         disabled={busy === 'cfg'}
         onClick={() =>
           send(
@@ -273,9 +290,10 @@ export default function FFDiscountConfig() {
         {busy === 'cfg' ? 'Guardando...' : 'Guardar horario'}
       </button>
       {note('cfg')}
+      </div>
 
 
-      <div className="space-y-3 rounded-xl border border-yellow-300/30 bg-zinc-900 p-4">
+      <div className="space-y-3 rounded-2xl border border-amber-200/15 bg-[#0b111b] p-4 sm:p-5">
         <h3 className="font-bold text-yellow-300">
           Agregar nuevo paquete de descuento
         </h3>
@@ -339,14 +357,16 @@ export default function FFDiscountConfig() {
 
       {note('removed')}
       <div className="space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-2"><div><h3 className="font-display text-lg font-bold text-white">Paquetes y precios</h3><p className="mt-1 text-xs text-white/45">Los nombres deben coincidir con la oferta que informa Rels Store.</p></div><span className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs text-white/50">{data.prices.length} paquetes</span></div>
+        <div className="grid gap-3 xl:grid-cols-2">
         {data.prices.map((p) => {
           const d = rows[p.id] || draftOf(p);
           const k = 'p-' + p.id;
           const set = (f, v) => setRows((r) => ({ ...r, [p.id]: { ...d, [f]: v } }));
           return (
-            <div key={p.id} className="rounded-xl border border-white/10 bg-zinc-900 p-4">
+            <div key={p.id} className="rounded-2xl border border-white/[0.08] bg-[#0b111b] p-4 transition hover:border-white/[0.14] sm:p-5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-white/40">{p.id}</span>
+                <span className="text-xs text-white/40">Paquete #{p.id}</span>
                 <button
                   type="button"
                   disabled={busy === k}
@@ -365,7 +385,7 @@ export default function FFDiscountConfig() {
                 value={d.label}
                 onChange={(e) => set('label', e.target.value)}
               />
-              <div className="mt-2 grid grid-cols-2 gap-2">
+              <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <input
                   className={input}
                   inputMode="decimal"
@@ -385,7 +405,7 @@ export default function FFDiscountConfig() {
               </div>
               <button
                 type="button"
-                className={btn + ' mt-3'}
+                className={btn + ' mt-3 w-full sm:w-auto'}
                 disabled={busy === k}
                 onClick={() => send(k, { action: 'precio', id: p.id, label: d.label, price: d.price, cost: d.cost }, p.id)}
               >
@@ -396,7 +416,7 @@ export default function FFDiscountConfig() {
                 type="button"
                 disabled={p.active || busy !== ''}
                 onClick={() => removePackage(p)}
-                className="mt-2 rounded-xl border border-red-400/40 px-4 py-2.5 text-sm font-bold text-red-300 disabled:cursor-not-allowed disabled:opacity-40"
+                className="mt-2 rounded-xl border border-red-300/15 px-4 py-2.5 text-sm font-bold text-red-200/80 transition hover:bg-red-300/[0.06] disabled:cursor-not-allowed disabled:opacity-35 sm:ml-2"
               >
                 {busy === k ? 'Procesando...' : 'Eliminar paquete'}
               </button>
@@ -409,6 +429,7 @@ export default function FFDiscountConfig() {
             </div>
           );
         })}
+        </div>
       </div>
     </div>
   );

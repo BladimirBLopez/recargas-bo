@@ -104,9 +104,33 @@ export default function Pedidos() {
     return r.ok;
   }
 
+  async function retryRels(o) {
+    if (!window.confirm('Reintentar el pedido ' + o.code + ' en Rels Store? Se usara la misma referencia idempotente.')) return;
+    setErr('');
+    setBusy(o.id);
+    try {
+      const r = await fetch('/api/admin/pedidos', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: o.id, action: 'retry_rels' }),
+      });
+      const d = await r.json().catch(() => ({}));
+      const failure = !r.ok || !d.ok
+        ? 'No se pudo reintentar en Rels (' + (d.error || r.status) + ').'
+        : '';
+      await load();
+      if (failure) setErr(failure);
+      reload();
+    } catch {
+      setErr('Sin conexion al reintentar en Rels.');
+    }
+    setBusy(0);
+  }
+
   async function change(o, next) {
     if (next === 'CANCELADO' && !window.confirm('Cancelar el pedido ' + o.code + '?')) return;
-    if (next === 'ENTREGADO' && /^(error|incierto)/.test(String(o.co_status || '')) && !window.confirm('CentralOne NO entregó el pedido ' + o.code + '. ¿Seguro que ya lo entregaste a mano?')) return;
+    if (next === 'ENTREGADO' && o.discount === true && o.rels_status !== 'entregado' && !window.confirm('Rels Store no confirma la entrega de ' + o.code + '. Ya lo entregaste manualmente?')) return;
+    if (next === 'ENTREGADO' && o.discount !== true && /^(error|incierto)/.test(String(o.co_status || '')) && !window.confirm('CentralOne no confirma la entrega de ' + o.code + '. Ya lo entregaste manualmente?')) return;
     setErr('');
     setBusy(o.id);
     try {
@@ -310,7 +334,7 @@ export default function Pedidos() {
         {shown.map((o) => {
           const st = ST[o.status] || ST.EXPIRADO;
           const working = busy === o.id;
-          const problema = o.status === 'PAGADO' && /^(error|incierto|failed|partially|refunded)/.test(String(o.co_status || ''));
+          const problema = o.status === 'PAGADO' && (o.discount === true ? ['error', 'incierto', 'devuelto', 'enviando'].includes(String(o.rels_status || '')) : /^(error|incierto|failed|partially|refunded)/.test(String(o.co_status || '')));
           const isOpen = open === o.id;
           const auto = o.payment_mode === 'AUTOMATICO';
           return (
@@ -328,12 +352,17 @@ export default function Pedidos() {
                     <span>{ago(o.created_at)}</span>
                     {o.metodo && <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-white/80">{o.metodo}</span>}
                   </div>
-                  {problema && (
+                  {o.discount === true && o.rels_status && (
+                    <div className={'mt-1.5 text-xs font-semibold ' + (problema ? 'text-red-300' : o.rels_status === 'entregado' ? 'text-emerald-300' : 'text-amber-200')}>
+                      Rels: {o.rels_status === 'awaiting_payment' ? 'esperando pago' : o.rels_status === 'enviando' ? 'enviando pedido' : o.rels_status === 'en_proceso' ? 'procesando entrega' : o.rels_status === 'entregado' ? 'entregado' : o.rels_status === 'devuelto' ? 'devuelto - revisar devolucion al cliente' : o.rels_status === 'incierto' ? 'respuesta incierta - consulta automatica pendiente' : o.rels_status === 'error' ? 'error de proveedor - requiere revision' : o.rels_status}
+                    </div>
+                  )}
+                  {problema && o.discount !== true && (
                     <div className="mt-1.5 text-xs font-semibold text-red-300">
                       {o.co_status === 'incierto' ? 'Central One no respondió. Revisa el portal antes de repetir.' : 'Falló la entrega automática. Entrégalo a mano.'}
                     </div>
                   )}
-                  {o.status === 'PAGADO' && o.co_status === 'confirmed' && <div className="mt-1.5 text-xs font-semibold text-sky-300">Recarga en camino</div>}
+                  {o.status === 'PAGADO' && o.co_status === 'confirmed' && o.discount !== true && <div className="mt-1.5 text-xs font-semibold text-sky-300">Recarga en camino</div>}
                 </div>
                 <div className="shrink-0 text-right">
                   <div className="text-base font-bold text-white">{bs(o.price)}</div>
@@ -364,6 +393,17 @@ export default function Pedidos() {
                     {o.paid_at && <div>Pagado: {fmt(o.paid_at)}</div>}
                   </div>
 
+                  {o.discount === true && problema && o.rels_status !== 'devuelto' && (
+                    <button
+                      type="button"
+                      disabled={working}
+                      onClick={() => retryRels(o)}
+                      className="rounded-lg border border-red-300/25 bg-red-300/[0.06] px-3 py-2 text-xs font-bold text-red-200 transition hover:bg-red-300/[0.12] disabled:opacity-50"
+                    >
+                      {working ? 'Consultando...' : 'Reintentar entrega Rels'}
+                    </button>
+                  )}
+
                   {(o.status === 'PENDIENTE' || o.status === 'PAGADO' || o.status === 'ENTREGADO') && (
                     <button
                       onClick={() => copy('m' + o.id, msg(o))}
@@ -378,7 +418,7 @@ export default function Pedidos() {
                     <div className="grid grid-cols-2 gap-2">
                       {auto && (
                         <p className="col-span-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2.5 text-xs leading-relaxed text-amber-300">
-                          Al confirmar, la recarga se pide sola a Central One si el paquete está conectado. No lo toques si ya la entregaste a mano.
+                          {o.discount === true ? 'El pago confirmado envia el pedido a Rels Store y descuenta su costo del saldo del proveedor.' : 'Al confirmar, la recarga se pide sola a CentralOne si el paquete esta conectado. No lo toques si ya la entregaste a mano.'}
                         </p>
                       )}
                       <button

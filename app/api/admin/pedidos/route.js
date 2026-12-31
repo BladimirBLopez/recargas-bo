@@ -44,15 +44,17 @@ export async function GET(req) {
   try {
     const q = sql();
     const [rows, agg, games] = await Promise.all([
-      q`SELECT id, code, game_slug, package_label, price, player_id, nickname, status, co_status, payment_mode, created_at, paid_at
-          FROM orders
-          WHERE (${status}::text IS NULL OR status = ${status}::text)
-            AND (${closed}::boolean IS NOT TRUE OR status IN ('CANCELADO','EXPIRADO'))
-            AND (${game}::text IS NULL OR game_slug = ${game}::text)
-            AND (${from}::date IS NULL OR (created_at - interval '4 hours')::date >= ${from}::date)
-            AND (${to}::date IS NULL OR (created_at - interval '4 hours')::date <= ${to}::date)
-            AND (${pat}::text IS NULL OR code ILIKE ${pat}::text OR player_id ILIKE ${pat}::text OR coalesce(nickname,'') ILIKE ${pat}::text)
-          ORDER BY id DESC LIMIT ${limit + 1}`,
+      q`SELECT o.id, o.code, o.game_slug, o.package_label, o.price, o.player_id, o.nickname, o.status, o.co_status, o.payment_mode, o.created_at, o.paid_at, o.discount,
+                 f.status AS rels_status, f.last_error AS rels_error, f.provider_order_code AS rels_order_code
+          FROM orders o
+          LEFT JOIN rels_order_fulfillments f ON f.order_id = o.id
+          WHERE (${status}::text IS NULL OR o.status = ${status}::text)
+            AND (${closed}::boolean IS NOT TRUE OR o.status IN ('CANCELADO','EXPIRADO'))
+            AND (${game}::text IS NULL OR o.game_slug = ${game}::text)
+            AND (${from}::date IS NULL OR (o.created_at - interval '4 hours')::date >= ${from}::date)
+            AND (${to}::date IS NULL OR (o.created_at - interval '4 hours')::date <= ${to}::date)
+            AND (${pat}::text IS NULL OR o.code ILIKE ${pat}::text OR o.player_id ILIKE ${pat}::text OR coalesce(o.nickname,'') ILIKE ${pat}::text)
+          ORDER BY o.id DESC LIMIT ${limit + 1}`,
       q`SELECT count(*)::int AS n,
                coalesce(sum(price) FILTER (WHERE status IN ('PAGADO','ENTREGADO')),0) AS vendido
           FROM orders
@@ -128,12 +130,32 @@ export async function PATCH(req) {
   } catch {
     return json({ error: 'json_invalido' }, 400);
   }
+  if (body?.action === 'retry_rels') {
+    if (!Number.isInteger(body.id)) return json({ error: 'datos_invalidos' }, 400);
+    try {
+      const q = sql();
+      const rows = await q`SELECT o.code, o.status, o.discount, f.status AS rels_status
+        FROM orders o JOIN rels_order_fulfillments f ON f.order_id = o.id
+        WHERE o.id = ${body.id} LIMIT 1`;
+      const order = rows[0];
+      if (!order) return json({ error: 'no_existe' }, 404);
+      if (order.status !== 'PAGADO' || order.discount !== true || !['error', 'incierto', 'enviando'].includes(order.rels_status)) {
+        return json({ error: 'pedido_no_reintentable' }, 409);
+      }
+      const { purchaseDiscountOrder } = await import('../../../../lib/rels.js');
+      const result = await purchaseDiscountOrder(order.code);
+      return json({ ok: result.ok, status: result.status || null, error: result.reason || null }, result.ok ? 200 : 502);
+    } catch (e) {
+      console.error('admin rels retry error', e?.code || '');
+      return json({ error: 'servidor' }, 500);
+    }
+  }
   const id = body?.id;
   const to = body?.status;
   if (!Number.isInteger(id) || !STATUSES.includes(to)) return json({ error: 'datos_invalidos' }, 400);
   try {
     const q = sql();
-    const cur = await q`SELECT status, discount, payment_mode FROM orders WHERE id = ${id}`;
+    const cur = await q`SELECT status, discount, payment_mode, code FROM orders WHERE id = ${id}`;
     if (!cur[0]) return json({ error: 'no_existe' }, 404);
     const from = cur[0].status;
     if (!(NEXT[from] || []).includes(to)) return json({ error: 'cambio_no_permitido' }, 409);
@@ -176,9 +198,14 @@ export async function PATCH(req) {
     if (!upd[0]) return json({ error: 'cambio_concurrente' }, 409);
     if (to === 'PAGADO') {
       try {
-        const r = await q`SELECT code FROM orders WHERE id = ${id}`;
-        if (r[0]) { const { entregar } = await import('../../../../lib/centralone.js'); await entregar(r[0].code); }
-      } catch (e) { console.error('entregar error', e?.message || ''); }
+        if (cur[0].discount === true) {
+          const { purchaseDiscountOrder } = await import('../../../../lib/rels.js');
+          await purchaseDiscountOrder(cur[0].code);
+        } else {
+          const { entregar } = await import('../../../../lib/centralone.js');
+          await entregar(cur[0].code);
+        }
+      } catch (e) { console.error('admin fulfillment error', e?.code || ''); }
     }
     return json({ ok: true, order: upd[0] });
   } catch (e) {

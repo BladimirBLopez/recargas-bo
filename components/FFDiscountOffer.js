@@ -1,7 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useSettings } from '@/components/SettingsProvider';
+import { useEffect, useRef, useState } from 'react';
 
 function bs(value) {
   return 'Bs ' + Number(value).toLocaleString('es-BO', {
@@ -15,51 +14,40 @@ function niceLabel(label) {
   return m ? m[1] + ' + ' + m[2] + ' BONO' : String(label || '');
 }
 
-function pctOff(p) {
-  const base = Number(p.basePrice);
-  const price = Number(p.price);
-  if (!Number.isFinite(base) || !Number.isFinite(price) || base <= 0 || price >= base) return 0;
-  return Math.round((1 - price / base) * 100);
+function gemArtwork(label, diamonds) {
+  const firstNumber = String(label || '').match(/\d[\d\s.,]*/)?.[0] || '';
+  const quantity = Number(diamonds) || Number(firstNumber.replace(/\D/g, '')) || 0;
+  const tier = quantity >= 6160 ? 6
+    : quantity >= 2398 ? 5
+      : quantity >= 572 ? 3
+        : quantity >= 341 ? 2
+          : 1;
+  return `/games/gem-${tier}.png`;
 }
 
 export default function FFDiscountOffer({
   playerId,
   nickname = '',
   onAvailable,
+  onOrder,
 }) {
-  const { whatsapp } = useSettings();
 
   const [data, setData] = useState(null);
   const [selected, setSelected] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const [receipt, setReceipt] = useState(null);
-
-  const digits = String(whatsapp || '').replace(/\D/g, '');
-  const waNumber = digits.length === 8
-    ? '591' + digits
-    : digits;
-
-  const waReady = /^\d{10,15}$/.test(waNumber);
+  const [offers, setOffers] = useState(null);
+  const [loadingOffers, setLoadingOffers] = useState(false);
+  const offersRequest = useRef(null);
 
   useEffect(() => {
+    offersRequest.current?.abort();
+    offersRequest.current = null;
+    setLoadingOffers(false);
     setData(null);
     setSelected('');
     setMessage('');
-
-    try {
-      const saved = JSON.parse(
-        sessionStorage.getItem('rb_ff_discount_refs') || '[]'
-      );
-
-      setReceipt(
-        Array.isArray(saved)
-          ? saved.find((r) => r.playerId === playerId) || null
-          : null
-      );
-    } catch {
-      setReceipt(null);
-    }
+    setOffers(null);
 
     if (!/^\d{8,12}$/.test(playerId)) return;
 
@@ -98,6 +86,7 @@ export default function FFDiscountOffer({
     return () => {
       clearTimeout(timer);
       controller.abort();
+      offersRequest.current?.abort();
     };
   }, [playerId]);
 
@@ -121,166 +110,91 @@ export default function FFDiscountOffer({
     []
   );
 
-  const chosen = packages.find(
-    (p) => p.id === selected && p.eligible
+  const chosenOffer = offers?.offers?.find(
+    (offer) => offer.key === selected && offer.configured && offer.eligible
   );
+  const chosen = chosenOffer
+    ? packages.find((p) => p.id === chosenOffer.discountPriceId)
+    : null;
 
-  async function solicitar() {
-    if (!chosen || busy || !waReady) return;
-
-    setBusy(true);
+  async function consultarOfertas() {
+    if (loadingOffers || !/^\d{8,12}$/.test(String(playerId))) return;
+    const controller = new AbortController();
+    offersRequest.current = controller;
+    setLoadingOffers(true);
+    setOffers(null);
+    setSelected('');
     setMessage('');
-
-    const selectedPack = chosen;
-    const requestedId = playerId;
-
     try {
-      const response = await fetch(
-        '/api/ff-descuento/solicitar',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            playerId: requestedId,
-            discountPriceId: selectedPack.id,
-            nickname,
-          }),
-        }
-      );
-
-      const result = await response.json()
-        .catch(() => ({}));
-
+      const response = await fetch('/api/ff-descuento/ofertas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ playerId }),
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+      const result = await response.json().catch(() => ({}));
+      if (controller.signal.aborted) return;
       if (!response.ok || !result.ok) {
         const errors = {
-          promocion_inactiva:
-            'La promoción ya no está disponible.',
-          solicitud_existente:
-            'Ya existe una solicitud para este ID y paquete.',
-          beneficio_no_disponible:
-            'Este ID ya utilizó el beneficio para ese paquete.',
-          paquete_no_disponible:
-            'Este paquete ya no está disponible.',
-          limite:
-            'Demasiados intentos. Intenta más tarde.',
+          rels_no_configurada: 'La conexión con Rels Store todavía no está configurada.',
+          rels_plan_inactivo: 'La consulta de Ofertas por ID no está activa en Rels Store.',
+          rels_limite: 'Rels Store alcanzó el límite de consultas. Espera un momento.',
+          id_no_valido_en_rels: 'Rels Store no pudo verificar este ID.',
+          limite: 'Demasiadas consultas. Espera un minuto antes de volver a intentar.',
+          promocion_inactiva: 'La promoción no está disponible ahora.',
+          fuera_horario: 'Las ofertas están fuera del horario configurado. Vuelve a consultar más tarde.',
         };
-
-        setMessage(
-          errors[result.error] ||
-          'No se pudo registrar la solicitud.'
-        );
-
+        setMessage(errors[result.error] || 'No se pudieron consultar las ofertas ahora.');
         return;
       }
-
-      const ref = {
-        requestId: String(result.requestId),
-        playerId: requestedId,
-        priceId: selectedPack.id,
-        label: selectedPack.label,
-        expiresAt: result.expiresAt,
-      };
-
-      // Solo guardamos la referencia.
-      // No guardamos el token privado.
-      try {
-        const previous = JSON.parse(
-          sessionStorage.getItem('rb_ff_discount_refs') || '[]'
-        );
-
-        const list = Array.isArray(previous)
-          ? previous
-          : [];
-
-        const updated = [
-          ref,
-          ...list.filter(
-            (r) => r.requestId !== ref.requestId
-          ),
-        ].slice(0, 12);
-
-        sessionStorage.setItem(
-          'rb_ff_discount_refs',
-          JSON.stringify(updated)
-        );
-      } catch {}
-
-      setReceipt(ref);
-      setSelected('');
-
-      setData((previous) => {
-        if (previous?.playerId !== requestedId) {
-          return previous;
-        }
-
-        return {
-          ...previous,
-          packages: previous.packages.map((p) =>
-            p.id === selectedPack.id
-              ? { ...p, eligible: false }
-              : p
-          ),
-        };
-      });
-
-      setMessage(
-        result.fueraHorario
-          ? 'Solicitud #' + result.requestId +
-            ' registrada fuera del horario de atención. ' +
-            'Te responderán cuando vuelvan a atender. ' +
-            'No realices ningún pago todavía.'
-          : 'Solicitud #' + result.requestId +
-            ' registrada. Espera la aprobación antes de pagar.'
-      );
-
-      const text = [
-        'Hola, solicité un descuento Free Fire en Flakito Gaming.',
-        'Solicitud: #' + result.requestId,
-        'ID del jugador: ' + requestedId,
-        'Paquete: ' + selectedPack.label,
-        'Precio solicitado: ' + bs(selectedPack.price),
-        ...(result.fueraHorario
-          ? [
-              'Solicitud fuera del horario de atención.',
-              'Espero respuesta cuando vuelvan a atender.',
-            ]
-          : []),
-        'Entiendo que debo esperar aprobación antes de pagar.',
-      ].join('\n');
-
-      const whatsappLink =
-        'https://wa.me/' + waNumber +
-        '?text=' + encodeURIComponent(text);
-
-      setReceipt({ ...ref, whatsappLink });
-
-      try {
-        const key = 'rb_ff_discount_refs';
-        const saved = JSON.parse(
-          sessionStorage.getItem(key) || '[]'
-        );
-
-        if (Array.isArray(saved)) {
-          const updated = saved.map((entry) =>
-            entry?.requestId === ref.requestId
-              ? { ...entry, whatsappLink }
-              : entry
-          );
-
-          sessionStorage.setItem(
-            key, JSON.stringify(updated)
-          );
-        }
-      } catch {}
-
-      window.location.assign(whatsappLink);
-
+      setOffers(result);
     } catch {
-      setMessage(
-        'Sin conexión. Comprueba tu solicitud antes de intentar otra vez.'
-      );
+      if (!controller.signal.aborted) setMessage('Sin conexión. No se pudieron consultar las ofertas.');
+    } finally {
+      if (offersRequest.current === controller) {
+        offersRequest.current = null;
+        setLoadingOffers(false);
+      }
+    }
+  }
+
+  async function solicitar() {
+    if (!chosen || !chosenOffer?.checkoutToken || busy) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      const response = await fetch('/api/ff-descuento/pedido', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          playerId,
+          discountPriceId: chosen.id,
+          checkoutToken: chosenOffer.checkoutToken,
+          nickname: offers?.nickname || nickname,
+        }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok || !result.order) {
+        const errors = {
+          promocion_inactiva: 'La promoci?n ya no est? disponible.',
+          fuera_horario: 'El horario de la promoción ya cerró. Vuelve a consultar más tarde.',
+          beneficio_no_disponible: 'Este ID ya tiene un pedido pendiente o ya us? el beneficio para ese paquete.',
+          oferta_vencida: 'La oferta venci?. Vuelve a consultarla antes de continuar.',
+          precio_actualizado: 'El precio cambi?. Actualiza las ofertas y vuelve a elegir.',
+          INSUFFICIENT_FUNDS: 'El proveedor no tiene saldo suficiente; no se cobr? al cliente.',
+          PRICE_CHANGED: 'El costo del proveedor cambi?. Actualiza las ofertas e int?ntalo de nuevo.',
+          INVALID_PLAYER_ID: 'Rels no valid? el ID del jugador.',
+          PRODUCT_UNAVAILABLE: 'Este producto no est? disponible en Rels.',
+          limite: 'Demasiados intentos. Intenta m?s tarde.',
+        };
+        setMessage(errors[result.error] || 'No se pudo preparar el pedido.');
+        return;
+      }
+      setSelected('');
+      if (typeof onOrder === 'function') onOrder(result.order);
+    } catch {
+      setMessage('Sin conexi?n. No se pudo preparar el pedido.');
     } finally {
       setBusy(false);
     }
@@ -290,116 +204,161 @@ export default function FFDiscountOffer({
   if (current?.enabled !== true) return null;
 
   return (
-    <div className="space-y-4 rounded-2xl border border-yellow-300/30 bg-yellow-300/5 p-4">
-      <div>
-        <p className="font-display text-xl font-bold text-yellow-300">
-          🎁 Descuento especial Free Fire
-        </p>
+    <section aria-label="Ofertas de Free Fire por ID" className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
+      <div className="space-y-4">
+      <div className="overflow-hidden rounded-2xl border border-yellow-300/20 bg-[#0c1424] shadow-[0_18px_50px_-32px_rgba(250,204,21,0.4)]">
+        <div className="border-b border-white/10 bg-gradient-to-r from-yellow-300/[0.09] via-transparent to-orange-400/[0.06] px-4 py-4 sm:px-5">
+          <div className="flex items-start gap-3">
+            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-yellow-300/25 bg-yellow-300/10 text-xl" aria-hidden="true">✦</div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="font-display text-lg font-extrabold text-white sm:text-xl">Ofertas por ID</h3>
+                <span className="rounded-full border border-yellow-300/20 bg-yellow-300/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-yellow-200">Free Fire</span>
+              </div>
+              <p className="mt-1 text-sm leading-5 text-white/60">Consulta las promociones que están activas para tu cuenta.</p>
+            </div>
+          </div>
+        </div>
 
-        <p className="mt-1 text-xs text-white/70">
-          {current?.preview ? 'VISTA PREVIA: la promoción está apagada y solo tú la ves.' : 'Elige un paquete y solicita tu descuento.'}
-          La tienda debe aprobarlo antes de que pagues.
-        </p>
+        <div className="p-4 sm:p-5">
+          <div className="flex gap-3 sm:gap-4">
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-yellow-300/25 bg-yellow-300/10 text-sm font-extrabold text-yellow-200">1</div>
+            <div className="min-w-0 flex-1">
+              <h4 className="font-display text-base font-bold text-white sm:text-lg">Confirma tu cuenta</h4>
+              <p className="mt-1 text-sm leading-5 text-white/55">Consultaremos las ofertas disponibles para este ID en Rels Store.</p>
+
+              <div className="mt-4 flex flex-col gap-3 rounded-xl border border-white/10 bg-[#080d17] p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-emerald-400/10 text-lg text-emerald-300" aria-hidden="true">✓</span>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-white/45">ID verificado</p>
+                    <p className="truncate font-bold text-white">{nickname || 'Cuenta Free Fire'} <span className="font-normal text-white/45">· {playerId}</span></p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={loadingOffers || !/^\d{8,12}$/.test(String(playerId))}
+                  onClick={consultarOfertas}
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-yellow-300 to-orange-400 px-5 py-3 font-display font-extrabold text-black shadow-[0_8px_24px_-14px_rgba(251,191,36,0.8)] transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0c1424] disabled:cursor-wait disabled:opacity-60 sm:w-auto"
+                >
+                  {loadingOffers ? <><span className="h-4 w-4 animate-spin rounded-full border-2 border-black/25 border-t-black" aria-hidden="true" /> Consultando…</> : offers ? 'Actualizar ofertas' : 'Ver mis ofertas'}
+                </button>
+              </div>
+              {message && !offers && <p role="status" aria-live="polite" className="mt-3 rounded-xl border border-amber-200/15 bg-amber-200/[0.05] p-3 text-sm leading-5 text-amber-100/80">{message}</p>}
+              <p className="mt-2 text-xs text-white/40">Solo números. No compartas tu contraseña del juego.</p>
+            </div>
+          </div>
+        </div>
       </div>
 
-      {receipt?.whatsappLink &&
-        receipt.playerId === String(playerId).trim() &&
-        receipt.whatsappLink.startsWith('https://wa.me/') &&
-        new Date(receipt.expiresAt).getTime() > Date.now() && (
-        <a
-          href={receipt.whatsappLink}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="block rounded-xl border border-yellow-300/40 px-4 py-3 text-center font-bold text-yellow-300"
-        >
-          Abrir WhatsApp nuevamente
-        </a>
-      )}
-
-      {receipt && (
-        <p className="rounded-xl bg-white/5 p-3 text-xs text-white/70">
-          Referencia guardada: solicitud #{receipt.requestId}
-          {' · '}{receipt.label}
-        </p>
-      )}
-
-      {packages.length === 0 ? (
-        <p className="text-sm text-white/60">
-          No hay paquetes promocionales disponibles.
-        </p>
-      ) : (
-        <div className="grid gap-2 sm:grid-cols-2">
-          {packages.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              disabled={!p.eligible || busy}
-              onClick={() => setSelected(p.id)}
-              className={
-                'rounded-xl border p-3 text-left transition ' +
-                (selected === p.id
-                  ? 'border-yellow-300 bg-yellow-300/15'
-                  : 'border-white/15 bg-zinc-950/80') +
-                (!p.eligible && !current?.preview ? ' opacity-40' : '')
-              }
-            >
-              <p className="text-sm font-bold text-white">{niceLabel(p.label)}</p>
-
-              <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
-                {pctOff(p) > 0 && (
-                  <span className="text-xs text-white/40 line-through">
-                    {bs(p.basePrice)}
-                  </span>
-                )}
-                <span className="font-display text-xl font-bold text-yellow-300">
-                  {bs(p.price)}
-                </span>
-                {pctOff(p) > 0 && (
-                  <span className="rounded-md bg-yellow-300 px-1.5 py-0.5 font-display text-[11px] font-extrabold text-black">
-                    -{pctOff(p)}%
-                  </span>
-                )}
-              </div>
-
-              <p className="mt-1 text-xs text-white/50">
-                {p.eligible
-                  ? selected === p.id
-                    ? 'Seleccionado'
-                    : 'Disponible'
-                  : current?.preview ? 'Vista previa' : 'Ya solicitado o utilizado'}
-              </p>
-            </button>
-          ))}
+      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c1424]">
+        <div className="border-b border-white/10 px-4 py-4 sm:px-5">
+          <div className="flex items-start gap-3">
+            <div className={'grid h-9 w-9 shrink-0 place-items-center rounded-full border text-sm font-extrabold ' + (offers ? 'border-emerald-300/30 bg-emerald-300/10 text-emerald-200' : 'border-white/15 bg-white/5 text-white/45')}>2</div>
+            <div className="min-w-0">
+              <h4 className="font-display text-base font-bold text-white sm:text-lg">Elige tu oferta</h4>
+              <p className="mt-1 text-sm leading-5 text-white/55">{offers ? 'Estas son las promociones que encontramos para tu cuenta.' : 'Tus ofertas aparecerán aquí después de consultar el ID.'}</p>
+            </div>
+          </div>
         </div>
-      )}
 
-      {!waReady && (
-        <p className="text-xs text-red-300">
-          WhatsApp de la tienda no configurado correctamente.
-        </p>
-      )}
+        <div className="p-4 sm:p-5">
+          {offers && (
+            <div className="mb-4 flex flex-col gap-2 rounded-xl border border-yellow-300/20 bg-yellow-300/[0.06] p-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+              <div className="min-w-0">
+                <p className="truncate font-bold text-white">{offers.nickname || nickname || 'Cuenta Free Fire'}</p>
+                <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-white/55">
+                  <span>ID {offers.playerId}</span>
+                  {offers.region && <span>Región {offers.region}</span>}
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300"><span aria-hidden="true">✓</span>{offers.hayOfertas ? `${offers.offers.length} oferta(s) disponible(s)` : 'Consulta completada'}</span>
+            </div>
+          )}
 
-      <button
-        type="button"
-        disabled={!chosen || busy || !waReady}
-        onClick={solicitar}
-        className="w-full rounded-xl bg-gradient-to-r from-yellow-300 to-orange-400 px-4 py-3 font-bold text-black disabled:opacity-40"
-      >
-        {busy
-          ? 'Registrando solicitud...'
-          : 'Solicitar descuento por WhatsApp'}
-      </button>
+          {offers ? (
+            offers.hayOfertas && offers.offers.length > 0 ? (
+              <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+                {offers.offers.map((p) => {
+                  const active = selected === p.key;
+                  const disabled = !p.configured || !p.eligible || busy;
+                  return (
+                    <button
+                      key={p.key}
+                      type="button"
+                      disabled={disabled}
+                      aria-pressed={active}
+                      onClick={() => setSelected(p.key)}
+                      className={'group flex min-h-[116px] w-full items-center gap-3 rounded-2xl border p-3 text-left transition duration-200 sm:gap-4 sm:p-4 ' +
+                        (active ? 'border-yellow-300/80 bg-yellow-300/[0.08] ring-1 ring-yellow-300/30' : 'border-white/10 bg-[#080d17] hover:border-yellow-300/35 hover:bg-white/[0.035]') +
+                        (disabled ? ' cursor-not-allowed opacity-55' : ' focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-200')}
+                    >
+                      <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-xl border border-white/10 bg-[#101a2b] sm:h-[72px] sm:w-[72px]">
+                        <img src={p.image || gemArtwork(p.name || p.label, p.diamonds)} alt="" className="h-full w-full object-contain p-1.5" loading="lazy" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="line-clamp-2 font-display text-sm font-bold leading-5 text-white sm:text-base">{p.name}</p>
+                        <p className="mt-1 text-xs text-white/50">
+                          {p.diamonds ? `${Number(p.diamonds).toLocaleString('es-BO')} diamantes` : niceLabel(p.label)}
+                          {p.discount !== null ? ` · ${p.discount}% de descuento` : ''}
+                        </p>
+                        <p className={'mt-2 text-[11px] font-semibold ' + (!p.configured ? 'text-amber-200/80' : !p.eligible ? 'text-white/40' : active ? 'text-yellow-200' : 'text-emerald-300/80')}>
+                          {!p.configured ? 'Precio pendiente de configurar' : !p.eligible ? 'No disponible para este ID' : active ? 'Oferta seleccionada' : 'Disponible'}
+                        </p>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        {p.configured ? <p className="font-display text-lg font-extrabold text-amber-300 sm:text-xl">{bs(p.storePrice)}</p> : <span className="text-white/35">—</span>}
+                        {active && <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-yellow-200"><span aria-hidden="true">✓</span>Elegida</span>}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-dashed border-white/15 bg-[#080d17] px-4 py-8 text-center sm:py-10">
+                <div className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-white/5 text-xl text-white/50" aria-hidden="true">⌕</div>
+                <p className="mt-3 font-semibold text-white">No hay ofertas activas para esta cuenta</p>
+                <p className="mt-1 text-sm text-white/50">Puedes volver a consultar más tarde. Las ofertas dependen de Rels Store.</p>
+              </div>
+            )
+          ) : (
+            <div className="rounded-xl border border-dashed border-white/15 bg-[#080d17] px-4 py-8 text-center sm:py-10">
+              <div className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-yellow-300/[0.08] text-xl text-yellow-200/70" aria-hidden="true">?</div>
+              <p className="mt-3 font-semibold text-white">Consulta tu cuenta para ver las ofertas</p>
+              <p className="mx-auto mt-1 max-w-md text-sm leading-5 text-white/50">Las ofertas y el precio final se cargan desde Rels Store para este ID. El pago se realiza en la tienda.</p>
+            </div>
+          )}
 
-      {message && (
-        <p role="status" className="text-sm text-white/80">
-          {message}
-        </p>
-      )}
+        </div>
+      </div>
+      </div>
 
-      <p className="text-xs text-white/50">
-        Una solicitud por paquete e ID. Sujeto a aprobación
-        y disponibilidad. No realices ningún pago todavía.
-      </p>
-    </div>
+      <aside aria-label="Resumen del pedido" className="rounded-2xl border border-white/10 bg-[#0c1424] p-4 shadow-[0_18px_50px_-36px_rgba(250,204,21,0.35)] sm:p-5 lg:sticky lg:top-24">
+        <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-white/45">Resumen</p>
+        <div className="mt-4 border-b border-white/10 pb-4">
+          <p className="font-display text-lg font-bold text-white">{chosenOffer?.name || 'Elige una oferta'}</p>
+          <p className="mt-1 text-sm text-white/50">Free Fire - pago seguro</p>
+        </div>
+        <dl className="space-y-3 border-b border-white/10 py-4 text-sm">
+          <div className="flex items-start justify-between gap-4"><dt className="text-white/50">ID del jugador</dt><dd className="max-w-[60%] break-all text-right font-semibold text-white">{playerId || 'Sin verificar'}</dd></div>
+          <div className="flex items-start justify-between gap-4"><dt className="text-white/50">Entrega</dt><dd className="text-right font-semibold text-amber-200">Automatica tras confirmar el pago</dd></div>
+        </dl>
+        <div className="flex items-center justify-between gap-4 py-4">
+          <span className="font-bold text-white">Total</span>
+          <span className="font-display text-2xl font-extrabold text-amber-300">{chosenOffer && chosen ? bs(chosenOffer.storePrice) : '—'}</span>
+        </div>
+        <button
+          type="button"
+          disabled={!chosen || !chosenOffer?.checkoutToken || busy}
+          onClick={solicitar}
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-yellow-300 to-orange-400 px-5 py-3 font-display font-extrabold text-black shadow-[0_10px_28px_-16px_rgba(251,191,36,0.9)] transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0c1424] disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {busy ? 'Preparando pedido...' : chosenOffer ? 'Continuar al pago' : 'Elige una oferta'}
+          {!busy && <span aria-hidden="true">→</span>}
+        </button>
+        {message && offers && <p role="status" aria-live="polite" className="mt-3 rounded-xl border border-white/10 bg-white/[0.04] p-3 text-sm leading-5 text-white/75">{message}</p>}
+        <p className="mt-3 text-xs leading-5 text-white/40">Paga el precio mostrado. Cuando se confirme el pago, Rels procesara la entrega automaticamente.</p>
+      </aside>
+    </section>
   );
 }

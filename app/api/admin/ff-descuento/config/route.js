@@ -10,7 +10,6 @@ function json(body, status = 200) {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 }
 
-const manualReady = () => process.env.FF_MANUAL_PAYMENTS_READY === 'true';
 const num = (v) => (v === null || v === undefined ? null : Number(v));
 
 async function readAll() {
@@ -19,7 +18,8 @@ async function readAll() {
   const prices = await q`SELECT id, base_package_id, label, price, cost, active, sort FROM ff_discount_prices ORDER BY sort, id`;
   return {
     config: cfg[0] || null,
-    manualReady: manualReady(),
+    relsApiConfigured: Boolean(String(process.env.RELS_API_KEY || '').trim()),
+    relsWebhookConfigured: Boolean(String(process.env.RELS_WEBHOOK_SECRET || '').trim()),
     prices: prices.map((p) => ({
       id: p.id,
       base_package_id: p.base_package_id,
@@ -249,7 +249,7 @@ export async function PATCH(req) {
       }
       if (!Number.isInteger(valid) || valid < 1 || valid > 168) return json({ error: 'vigencia_invalida' }, 400);
       if (enabled && !cur.enabled) {
-        if (!manualReady()) return json({ error: 'cobro_manual_no_configurado' }, 409);
+        if (!String(process.env.RELS_API_KEY || '').trim()) return json({ error: 'rels_no_configurada' }, 409);
         const n = (await q`SELECT count(*)::int AS n FROM ff_discount_prices WHERE active = true`)[0]?.n || 0;
         if (!n) return json({ error: 'sin_precios_activos' }, 409);
       }

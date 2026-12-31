@@ -135,6 +135,21 @@ export default function Checkout({ game }) {
       }))
   ].filter(s => s.packages.length > 0);
 
+  const isFragmentPackage = (p) => /fragment|caja/i.test(String(p.label || ''));
+  const fragmentPackages = game.slug === 'free-fire'
+    ? game.packages.filter(isFragmentPackage)
+    : [];
+  if (fragmentPackages.length) {
+    for (const section of sectionTabs) {
+      section.packages = section.packages.filter((p) => !isFragmentPackage(p));
+    }
+    sectionTabs.push({
+      id: 'fragmentos',
+      name: 'Fragmentos',
+      packages: fragmentPackages,
+    });
+  }
+
   const hasTabs = sectionTabs.length > 1;
   const active = sectionTabs.some(s => s.id === tab)
     ? tab
@@ -465,13 +480,26 @@ export default function Checkout({ game }) {
                 aria-pressed={discTab}
                 className={`rounded-xl border-2 py-2.5 font-display text-base font-bold uppercase tracking-wide transition ${
                   discTab
-                    ? 'border-red-500 bg-gradient-to-r from-red-500 to-rose-500 text-[#ffffff] shadow-[0_0_16px_-4px_rgb(239_68_68/0.8)]'
-                    : 'border-red-500/60 bg-zinc-950 text-red-300'
+                    ? 'border-yellow-300 bg-gradient-to-r from-yellow-300 to-orange-400 text-black shadow-[0_0_16px_-4px_rgb(var(--accent)/0.7)]'
+                    : 'border-yellow-300/40 bg-zinc-950 text-yellow-200'
                 }`}
               >
-                Descuento
+                Ofertas ID
               </button>
             )}
+          </div>
+        )}
+
+        {isFF && active === 'fragmentos' && (
+          <div className="mb-4 rounded-2xl border border-cyan-300/20 bg-gradient-to-r from-cyan-400/[0.08] via-slate-900/70 to-blue-500/[0.08] p-4 sm:flex sm:items-center sm:justify-between sm:gap-5">
+            <div className="min-w-0">
+              <p className="font-display text-base font-extrabold text-white sm:text-lg">Fragmentos y cajas</p>
+              <p className="mt-1 text-sm leading-5 text-white/60">Elige una presentacion disponible. El precio y el stock corresponden al paquete seleccionado.</p>
+            </div>
+            <div className="mt-3 flex shrink-0 flex-wrap gap-2 sm:mt-0">
+              <span className="rounded-lg border border-cyan-200/15 bg-black/20 px-2.5 py-1.5 text-xs font-semibold text-cyan-100">{shown.filter((p) => /caja/i.test(String(p.label || ''))).length} opciones de cajas</span>
+              <span className="rounded-lg border border-blue-200/15 bg-black/20 px-2.5 py-1.5 text-xs font-semibold text-blue-100">{shown.filter((p) => /fragment/i.test(String(p.label || '')) && !/caja/i.test(String(p.label || ''))).length} paquetes de fragmentos</span>
+            </div>
           </div>
         )}
 
@@ -481,6 +509,7 @@ export default function Checkout({ game }) {
               playerId={id}
               nickname={verif?.state === 'ok' ? verif.nickname : ''}
               onAvailable={setDiscAvail}
+              onOrder={setOrder}
             />
           </div>
         )}

@@ -59,7 +59,7 @@ export async function POST(req) {
     if (!ins[0]) return json({ ok: true, dup: true });
 
     // Solo pendientes con el precio exacto creados en los ultimos 90 min antes del pago.
-    const cands = await q`SELECT id, code FROM orders
+    const cands = await q`SELECT id, code, discount FROM orders
       WHERE status = 'PENDIENTE' AND price = ${amount}::numeric
         AND payment_mode = 'AUTOMATICO'
         AND created_at <= ${paidAt}::timestamptz + interval '1 minute'
@@ -73,7 +73,18 @@ export async function POST(req) {
           AND payment_mode = 'AUTOMATICO' RETURNING id`;
       if (upd[0]) {
         await q`UPDATE pagos_recibidos SET status = 'confirmado', order_code = ${o.code} WHERE msg_id = ${msgId}`;
-        try { const { entregar } = await import('../../../../lib/centralone.js'); await entregar(o.code); } catch (e) { console.error('entregar error', e?.message || ''); }
+        if (o.discount === true) {
+          try {
+            const { purchaseDiscountOrder } = await import('../../../../lib/rels.js');
+            const fulfillment = await purchaseDiscountOrder(o.code);
+            if (!fulfillment.ok) await telegram('AVISO: PAGO RECIBIDO, ENTREGA Rels PENDIENTE\n' + o.code + '\nEstado: ' + fulfillment.reason + '\nRevisar en ' + origin + '/admin/pedidos');
+          } catch (e) {
+            console.error('rels fulfillment error', e?.code || '');
+            await telegram('ALERTA: PAGO RECIBIDO, ENTREGA Rels PENDIENTE\n' + o.code + '\nRevisar en ' + origin + '/admin/pedidos');
+          }
+        } else {
+          try { const { entregar } = await import('../../../../lib/centralone.js'); await entregar(o.code); } catch (e) { console.error('entregar error', e?.message || ''); }
+        }
         await telegram('✅ PAGO RECIBIDO\n🧾 ' + o.code + '\n💰 Bs ' + amount + '\n📌 El pedido pasó a PAGADO\n🔗 Panel: ' + origin + '/admin');
         return json({ ok: true, confirmed: o.code });
       }
