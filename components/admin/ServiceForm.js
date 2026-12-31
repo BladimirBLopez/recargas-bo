@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const ERR = {
   nombre_invalido: 'Escribe un nombre',
@@ -78,6 +78,25 @@ export default function ServiceForm({ game = null, onDone = () => {} }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [tried, setTried] = useState(false);
+  const dialogRef = useRef(null);
+  const isFormOpen = Boolean(form);
+
+  useEffect(() => {
+    if (!game && form) dialogRef.current?.querySelector('input')?.focus();
+  }, [game, isFormOpen]);
+
+  useEffect(() => {
+    if (game || !form) return;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape' && !busy) {
+        setForm(null);
+        setTried(false);
+        setMsg('');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [game, form, busy]);
 
   const setPk = (i, key, val) =>
     setForm({ ...form, packages: form.packages.map((p, j) => (j === i ? { ...p, [key]: val } : p)) });
@@ -125,8 +144,8 @@ export default function ServiceForm({ game = null, onDone = () => {} }) {
 
   if (!form) {
     return (
-      <button type="button" className={btn + ' mb-4'} onClick={() => setForm(EMPTY)}>
-        + Nuevo juego
+      <button type="button" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-cyan-400 px-4 text-sm font-extrabold text-slate-950 shadow-lg shadow-cyan-500/15 transition hover:bg-cyan-300 active:scale-[.98]" onClick={() => setForm(EMPTY)}>
+        <span aria-hidden="true" className="text-lg leading-none">+</span> Agregar juego
       </button>
     );
   }
@@ -134,9 +153,13 @@ export default function ServiceForm({ game = null, onDone = () => {} }) {
   const probs = tried ? problems(form) : [];
   const count = filled(form).length;
 
-  return (
-    <div className={(game ? '' : 'mb-4 rounded-2xl border border-cyan-400/15 bg-[#122B49] p-4 ') + 'space-y-4'}>
-      <h3 className="text-base font-extrabold text-white">{game ? 'Datos del juego' : 'Nuevo juego'}</h3>
+  const content = (
+    <div className="space-y-4">
+      <div>
+        <p className="text-xs font-bold uppercase tracking-[.16em] text-cyan-300">Catálogo</p>
+        <h3 id={!game ? 'new-game-title' : undefined} className="mt-1 text-xl font-extrabold text-white">{game ? 'Datos del juego' : 'Agregar juego'}</h3>
+        <p className="mt-1 text-sm text-slate-400">Configura la ficha y sus primeros paquetes.</p>
+      </div>
 
       <div className={sec}>
         <div>
@@ -217,7 +240,7 @@ export default function ServiceForm({ game = null, onDone = () => {} }) {
       )}
       {msg && <p className="text-center text-sm text-white/70">{msg}</p>}
 
-      <div className="flex gap-2">
+      <div className="flex gap-2 border-t border-white/10 pt-4">
         {!game && (
           <button type="button" className={mini + ' flex-1 !py-3'} disabled={busy} onClick={() => { setForm(null); setTried(false); setMsg(''); }}>
             Cancelar
@@ -234,4 +257,15 @@ export default function ServiceForm({ game = null, onDone = () => {} }) {
       </div>
     </div>
   );
+
+  if (!game) {
+    return (
+      <div className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/75 p-0 backdrop-blur-sm sm:items-center sm:p-5" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) { setForm(null); setTried(false); setMsg(''); } }}>
+        <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="new-game-title" className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-white/10 bg-[#0B1F36] p-5 shadow-2xl sm:rounded-3xl sm:p-6">
+          {content}
+        </section>
+      </div>
+    );
+  }
+  return content;
 }

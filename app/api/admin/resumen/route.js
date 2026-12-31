@@ -54,15 +54,26 @@ export async function GET(req) {
 
     // Conteos para "Para atender". Cada uno por separado: si falta una tabla, el panel igual abre.
     const contar = async (fn) => { try { return (await fn())[0]?.n || 0; } catch (e) { return 0; } };
-    const [fallidas, porQr, porCripto] = await Promise.all([
-      contar(() => q`SELECT count(*)::int AS n FROM orders WHERE status = 'PAGADO' AND co_status ~ '^(error|incierto|failed|partially|refunded)'`),
+    const [fallidas, porQr, porCripto, ofertasPorEntregar] = await Promise.all([
+      contar(() => q`SELECT count(*)::int AS n
+        FROM orders o
+        LEFT JOIN rels_order_fulfillments f ON f.order_id = o.id
+        WHERE o.status = 'PAGADO' AND (
+          (o.discount IS TRUE AND f.status IN ('error', 'incierto', 'devuelto')) OR
+          (o.discount IS DISTINCT FROM TRUE AND o.co_status ~ '^(error|incierto|failed|partially|refunded)')
+        )`),
       contar(() => q`SELECT count(*)::int AS n FROM pagos_recibidos WHERE status IN ('varios','sin_pedido','repetido')
         OR (status = 'procesando' AND created_at < now() - interval '10 minutes')`),
       contar(() => q`SELECT count(*)::int AS n FROM cripto_pagos WHERE status = 'incidencia'`),
+      contar(() => q`SELECT count(*)::int AS n
+        FROM orders o JOIN rels_order_fulfillments f ON f.order_id = o.id
+        WHERE o.discount IS TRUE AND o.status = 'PAGADO'
+          AND f.status IN ('manual_pending', 'awaiting_payment')`),
     ]);
 
     return json({
       fallidas,
+      ofertasPorEntregar,
       porRevisar: porQr + porCripto,
       counts,
       hoy: { total: Number(hoy[0]?.total || 0), n: hoy[0]?.n || 0 },

@@ -14,10 +14,18 @@ const num = (v) => (v === null || v === undefined ? null : Number(v));
 
 async function readAll() {
   const q = sql();
-  const cfg = await q`SELECT enabled, open_hour, close_hour, timezone, valid_hours FROM ff_discount_config WHERE id = 1`;
-  const prices = await q`SELECT id, base_package_id, label, price, cost, active, sort FROM ff_discount_prices ORDER BY sort, id`;
+  const [cfg, prices, pending] = await Promise.all([
+    q`SELECT enabled, open_hour, close_hour, timezone, valid_hours FROM ff_discount_config WHERE id = 1`,
+    q`SELECT id, base_package_id, label, price, cost, active, sort FROM ff_discount_prices ORDER BY sort, id`,
+    q`SELECT count(*)::int AS n
+      FROM orders o
+      JOIN rels_order_fulfillments f ON f.order_id = o.id
+      WHERE o.discount IS TRUE AND o.status = 'PAGADO'
+        AND f.status IN ('manual_pending', 'awaiting_payment')`,
+  ]);
   return {
     config: cfg[0] || null,
+    manualFulfillmentPending: Number(pending[0]?.n || 0),
     relsApiConfigured: Boolean(String(process.env.RELS_API_KEY || '').trim()),
     relsWebhookConfigured: Boolean(String(process.env.RELS_WEBHOOK_SECRET || '').trim()),
     prices: prices.map((p) => ({

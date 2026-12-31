@@ -7,8 +7,6 @@ import { games } from '@/data/games';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const BADGES = ['promo', 'nuevo'];
-
 function json(body, status = 200) {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 }
@@ -19,29 +17,6 @@ async function readBody(req) {
   } catch {
     return null;
   }
-}
-
-const slugify = (s) =>
-  String(s)
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 40);
-
-function cleanPackages(list, slug) {
-  if (!Array.isArray(list) || list.length > 30) return null;
-  const out = [];
-  for (const p of list) {
-    const label = String(p?.label || '').trim().slice(0, 40);
-    const price = Math.round(Number(p?.price) * 100) / 100;
-    if (!label || !Number.isFinite(price) || price <= 0 || price > 100000) return null;
-    const keep = typeof p?.id === 'string' && p.id.startsWith(slug + '-') && /^[a-z0-9-]+$/.test(p.id);
-    const id = keep ? p.id : slug + '-' + Math.random().toString(36).slice(2, 8);
-    out.push({ id, label, price });
-  }
-  return out;
 }
 
 export async function GET(req) {
@@ -70,25 +45,7 @@ export async function GET(req) {
 
 export async function POST(req) {
   if (!await isAdmin(req)) return json({ error: 'no_autorizado' }, 401);
-  const body = await readBody(req);
-  if (!body) return json({ error: 'json_invalido' }, 400);
-  const name = String(body.name || '').trim().slice(0, 40);
-  const slug = slugify(name);
-  if (!name || !slug) return json({ error: 'nombre_invalido' }, 400);
-  const kind = body.kind === 'tarjeta' ? 'tarjeta' : 'directa';
-  const badge = BADGES.includes(body.badge) ? body.badge : null;
-  const idLabel = String(body.idLabel || '').trim().slice(0, 40) || 'ID de jugador';
-  const packages = cleanPackages(body.packages || [], slug);
-  if (!packages) return json({ error: 'paquetes_invalidos' }, 400);
-  try {
-    if ((await allGames()).some((g) => g.slug === slug)) return json({ error: 'existe' }, 409);
-    await sql()`INSERT INTO custom_games (slug, name, kind, id_label, badge, packages)
-      VALUES (${slug}, ${name}, ${kind}, ${idLabel}, ${badge}, ${JSON.stringify(packages)}::jsonb)`;
-    return json({ ok: true, slug });
-  } catch (e) {
-    console.error('servicios post error', e?.code || '', e?.message || '');
-    return json({ error: 'db' }, 500);
-  }
+  return json({ error: 'catalogo_solo_proveedor' }, 403);
 }
 
 export async function PATCH(req) {
@@ -96,6 +53,7 @@ export async function PATCH(req) {
   const body = await readBody(req);
   const slug = String(body?.slug || '');
   if (!body || !slug) return json({ error: 'datos_invalidos' }, 400);
+  if (body.edit) return json({ error: 'catalogo_solo_proveedor' }, 403);
   try {
     if (!(await allGames()).some((g) => g.slug === slug)) return json({ error: 'no_existe' }, 404);
     const q = sql();
@@ -110,35 +68,6 @@ export async function PATCH(req) {
         VALUES (${slug}, ${url}, ${pid}, now())
         ON CONFLICT (slug) DO UPDATE SET url = EXCLUDED.url, public_id = EXCLUDED.public_id, updated_at = now()`;
       if (old[0]?.public_id && old[0].public_id !== pid) await destroyImage(old[0].public_id);
-      return json({ ok: true });
-    }
-    if (body.edit) {
-      const e = body.edit;
-      const name = String(e.name || '').trim().slice(0, 40);
-      if (!name) return json({ error: 'nombre_invalido' }, 400);
-      const popular = e.popular === true;
-      const kind = e.kind === 'tarjeta' ? 'tarjeta' : 'directa';
-      const badge = BADGES.includes(e.badge) ? e.badge : null;
-      const idLabel = String(e.idLabel || '').trim().slice(0, 40) || 'ID de jugador';
-      const packages = cleanPackages(e.packages || [], slug);
-      if (!packages) return json({ error: 'paquetes_invalidos' }, 400);
-      const r = await q`UPDATE custom_games
-        SET name = ${name}, popular = ${popular}, kind = ${kind}, badge = ${badge}, id_label = ${idLabel}, packages = ${JSON.stringify(packages)}::jsonb
-        WHERE slug = ${slug} RETURNING slug`;
-      if (!r.length) return json({ error: 'no_editable' }, 400);
-
-      await q`
-        DELETE FROM package_section_links AS l
-        WHERE l.game_slug = ${slug}
-          AND NOT EXISTS (
-            SELECT 1 FROM custom_games AS cg
-            WHERE cg.slug = ${slug}
-              AND cg.packages @> jsonb_build_array(
-                jsonb_build_object('id', l.package_id)
-              )
-          )
-      `;
-
       return json({ ok: true });
     }
     return json({ error: 'datos_invalidos' }, 400);

@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 
 const ERR = {
@@ -43,7 +44,7 @@ const draftOf = (p) => ({
 
 export default function FFDiscountConfig() {
   const [data, setData] = useState(null);
-  const [cfg, setCfg] = useState({ open: '', close: '', valid: '' });
+  const [cfg, setCfg] = useState({ open: '', close: '' });
   const [rows, setRows] = useState({});
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState({});
@@ -60,7 +61,6 @@ export default function FFDiscountConfig() {
       setCfg({
         open: String(d.config?.open_hour ?? ''),
         close: String(d.config?.close_hour ?? ''),
-        valid: String(d.config?.valid_hours ?? ''),
       });
     }
     setRows((old) => {
@@ -195,43 +195,50 @@ export default function FFDiscountConfig() {
   if (!data) return <div className="skeleton h-40 rounded-2xl" />;
 
   const on = data.config.enabled === true;
+  const activePackages = data.prices.filter((p) => p.active).length;
+  const belowCostPackages = data.prices.filter((p) => p.active && p.cost !== null && Number(p.price) < Number(p.cost)).length;
   const note = (k) =>
     msg[k] ? <p className={'mt-2 text-sm ' + (msg[k].ok ? 'text-green-400' : 'text-red-400')}>{msg[k].t}</p> : null;
   const num2 = (e) => e.target.value.replace(/\D/g, '');
 
   return (
     <div className="space-y-5 rounded-2xl border border-white/10 bg-gradient-to-b from-[#111827] to-[#090d15] p-4 shadow-xl shadow-black/20 sm:p-5 lg:p-6">
-      <div>
-        <h2 className="text-lg font-bold text-white">Configuración del descuento</h2>
-        <p className="mt-1 text-sm text-white/60">
-          Los precios activos se cobran en Bs. El horario aplica al checkout automático; la vigencia conserva compatibilidad con solicitudes antiguas.
-        </p>
-      </div>
-
-      <div className="rounded-xl border border-sky-400/20 bg-sky-400/5 p-4">
-        <h3 className="font-bold text-sky-200">Ofertas por ID de Rels Store</h3>
-        <p className="mt-1 text-sm text-white/65">
-          Al consultar un ID, las ofertas se comparan con estos paquetes. Configura el nombre como 100+10 o 5600+560 y define tu precio en Bs.
-        </p>
-        <p className="mt-2 text-xs text-white/55">
-          API key del servidor: {data.relsApiConfigured ? 'configurada' : 'falta RELS_API_KEY'} · agrega RELS_API_KEY como variable secreta; no reemplaces las credenciales de Google. Rels requiere tener activo el plan Ofertas por ID.
-        </p>
-        <div className="mt-3 grid gap-2 rounded-lg border border-white/10 bg-black/20 p-3 text-xs sm:grid-cols-2">
-          <p className="text-white/65"><span className="font-bold text-sky-200">Consulta:</span> ofertas personales de Rels Store y catalogo de productos.</p>
-          <p className="text-white/65"><span className="font-bold text-amber-200">Flujo:</span> El aviso de pago automatizado confirma el cobro; Rels procesa la entrega usando el saldo de tu cuenta.</p>
-        </div>
-        <p className="mt-2 text-xs text-white/45">
-          Rels cobra su costo de proveedor en PEN desde tu saldo. El precio configurado aqui es lo que paga el cliente en Bs. Si el proveedor devuelve o rechaza el pedido, quedara visible para revision y devolucion al cliente.
-        </p>
-        <p className="mt-2 text-xs text-white/55">Webhook: {data.relsWebhookConfigured ? 'secreto configurado' : 'opcional; agrega RELS_WEBHOOK_SECRET para actualizaciones en tiempo real'} - La tienda tambien consulta el estado automaticamente.</p>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-zinc-900 p-4">
-        <div>
-          <div className={'font-bold ' + (on ? 'text-emerald-300' : 'text-amber-300')}>
-            {on ? 'Promocion encendida' : 'Promocion apagada'}
+      <div className="relative overflow-hidden rounded-2xl border border-sky-300/15 bg-gradient-to-br from-[#0c1d30] via-[#0b1422] to-[#111827] p-4 sm:p-5">
+        <div className="pointer-events-none absolute -right-10 -top-16 h-44 w-44 rounded-full bg-cyan-400/[0.08] blur-3xl" />
+        <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-cyan-200/65">Rels Store · Free Fire</p>
+            <h2 className="mt-1 font-display text-xl font-extrabold text-white">Entrega de Ofertas por ID</h2>
+            <p className="mt-1 max-w-2xl text-sm leading-5 text-white/60">La API consulta ofertas y valida el ID. La compra de la oferta se completa manualmente en Rels Store después de confirmar el pago.</p>
           </div>
-          {!data.relsApiConfigured && <p className="mt-1 text-xs text-amber-300">Para encenderla falta configurar RELS_API_KEY.</p>}
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+              <span className={'inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold ' + (data.relsApiConfigured ? 'border-emerald-300/20 bg-emerald-300/[0.06] text-emerald-200' : 'border-amber-300/20 bg-amber-300/[0.06] text-amber-200')}>
+              <span className={'h-1.5 w-1.5 rounded-full ' + (data.relsApiConfigured ? 'bg-emerald-300' : 'bg-amber-300')} />{data.relsApiConfigured ? 'Clave configurada' : 'Falta llave API'}
+            </span>
+              <span className={'inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold ' + (data.relsWebhookConfigured ? 'border-emerald-300/20 bg-emerald-300/[0.06] text-emerald-200' : 'border-white/10 bg-white/[0.03] text-white/55')}>
+              <span className={'h-1.5 w-1.5 rounded-full ' + (data.relsWebhookConfigured ? 'bg-emerald-300' : 'bg-white/30')} />{data.relsWebhookConfigured ? 'Secreto webhook configurado' : 'Consulta de estado'}
+            </span>
+          </div>
+        </div>
+        {!data.relsApiConfigured && <p className="relative mt-3 rounded-xl border border-amber-300/15 bg-amber-300/[0.05] px-3 py-2 text-xs text-amber-200">Agrega RELS_API_KEY en las variables de servidor. No reemplaces las credenciales de Google.</p>}
+        <div className="relative mt-3 flex flex-col gap-2 rounded-xl border border-amber-300/15 bg-amber-300/[0.045] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs leading-relaxed text-amber-100/75">La entrega automática de ofertas por ID no está habilitada. Confirma el pago, completa la compra en Rels y registra la entrega en Pedidos.</p>
+          <Link href="/admin/pedidos?tab=PAGADO" className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-lg border border-amber-200/20 bg-amber-100/[0.06] px-3 text-xs font-bold text-amber-100 hover:bg-amber-100/[0.1]">
+            Ver {data.manualFulfillmentPending || 0} por entregar
+          </Link>
+        </div>
+      </div>
+
+      {on && belowCostPackages > 0 && <div role="alert" className="rounded-xl border border-rose-300/20 bg-rose-300/[0.06] px-4 py-3 text-sm leading-relaxed text-rose-100/85"><b className="text-rose-200">Revisa precios antes de vender:</b> {belowCostPackages} paquete(s) activo(s) tienen el costo estimado por encima del precio al cliente. Ajusta el precio/costo o desactívalos para evitar vender con pérdida.</div>}
+
+      <div className="grid gap-3 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-zinc-900 p-4 sm:p-5">
+        <div>
+          <div className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-white/40">Estado de venta</div>
+          <div className={'mt-1 font-display text-lg font-extrabold ' + (on ? 'text-emerald-300' : 'text-amber-300')}>
+            {on ? 'Promoción activa' : 'Promoción pausada'}
+          </div>
+          <p className="mt-1 max-w-sm text-xs text-white/50">{on ? 'Los clientes pueden consultar ofertas dentro del horario.' : 'La consulta y compra de ofertas está desactivada.'}</p>
         </div>
         <button
           type="button"
@@ -241,12 +248,12 @@ export default function FFDiscountConfig() {
         >
           {busy === 'promo' ? 'Un momento...' : on ? 'Apagar' : 'Encender'}
         </button>
+        {note('promo')}
       </div>
-      {note('promo')}
 
       <div className="rounded-2xl border border-white/[0.08] bg-[#0b111b] p-4 sm:p-5">
-      <div className="mb-3"><p className="text-sm font-bold text-white">Horario del checkout</p><p className="mt-1 text-xs text-white/45">Controla cuándo se pueden consultar y comprar ofertas · hora de Bolivia</p></div>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-2"><div><p className="text-sm font-bold text-white">Horario de venta</p><p className="mt-1 text-xs text-white/45">Hora de Bolivia · fuera de este rango no se consulta ni se compra.</p></div><span className="rounded-lg border border-sky-300/15 bg-sky-300/[0.05] px-2.5 py-1.5 text-[10px] font-bold text-sky-200">{String(cfg.open || '--').padStart(2, '0')}:00 – {String(cfg.close || '--').padStart(2, '0')}:00</span></div>
+      <div className="grid grid-cols-2 gap-2 sm:gap-3">
         <label className="text-xs font-medium text-white/70">
           Apertura (hora)
           <input
@@ -265,15 +272,6 @@ export default function FFDiscountConfig() {
             onChange={(e) => setCfg((c) => ({ ...c, close: num2(e).slice(0, 2) }))}
           />
         </label>
-        <label className="text-xs font-medium text-white/70">
-          Vigencia (horas)
-          <input
-            className={input + ' mt-1'}
-            inputMode="numeric"
-            value={cfg.valid}
-            onChange={(e) => setCfg((c) => ({ ...c, valid: num2(e).slice(0, 3) }))}
-          />
-        </label>
       </div>
       <button
         type="button"
@@ -282,7 +280,7 @@ export default function FFDiscountConfig() {
         onClick={() =>
           send(
             'cfg',
-            { action: 'config', open_hour: Number(cfg.open), close_hour: Number(cfg.close), valid_hours: Number(cfg.valid) },
+            { action: 'config', open_hour: Number(cfg.open), close_hour: Number(cfg.close) },
             'cfg'
           )
         }
@@ -291,15 +289,18 @@ export default function FFDiscountConfig() {
       </button>
       {note('cfg')}
       </div>
+      </div>
 
 
-      <div className="space-y-3 rounded-2xl border border-amber-200/15 bg-[#0b111b] p-4 sm:p-5">
-        <h3 className="font-bold text-yellow-300">
-          Agregar nuevo paquete de descuento
-        </h3>
+      <details className="group overflow-hidden rounded-2xl border border-amber-200/15 bg-[#0b111b]">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 transition hover:bg-amber-200/[0.025] sm:px-5 [&::-webkit-details-marker]:hidden">
+          <span><span className="block font-bold text-yellow-200">Agregar paquete</span><span className="mt-0.5 block text-xs text-white/45">Los paquetes nuevos se crean inactivos.</span></span>
+          <span className="text-xs font-semibold text-white/45 group-open:hidden">Abrir</span>
+          <span className="hidden text-xs font-semibold text-white/45 group-open:inline">Cerrar</span>
+        </summary>
+        <div className="space-y-3 border-t border-white/[0.07] p-4 sm:p-5">
         <p className="text-xs text-white/60">
-          Se crea inactivo. Precio entero en Bs.
-          No modifica los paquetes existentes.
+          Precio entero en Bs. No modifica paquetes existentes.
         </p>
 
         <input
@@ -353,84 +354,73 @@ export default function FFDiscountConfig() {
             {addMsg.t}
           </p>
         )}
-      </div>
+        </div>
+      </details>
 
       {note('removed')}
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-end justify-between gap-2"><div><h3 className="font-display text-lg font-bold text-white">Paquetes y precios</h3><p className="mt-1 text-xs text-white/45">Los nombres deben coincidir con la oferta que informa Rels Store.</p></div><span className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs text-white/50">{data.prices.length} paquetes</span></div>
-        <div className="grid gap-3 xl:grid-cols-2">
-        {data.prices.map((p) => {
-          const d = rows[p.id] || draftOf(p);
-          const k = 'p-' + p.id;
-          const set = (f, v) => setRows((r) => ({ ...r, [p.id]: { ...d, [f]: v } }));
-          return (
-            <div key={p.id} className="rounded-2xl border border-white/[0.08] bg-[#0b111b] p-4 transition hover:border-white/[0.14] sm:p-5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-white/40">Paquete #{p.id}</span>
+      <section className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0b111b]">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-white/[0.07] px-4 py-4 sm:px-5">
+          <div>
+            <h3 className="font-display text-lg font-bold text-white">Catálogo de ofertas</h3>
+            <p className="mt-1 text-xs text-white/45">Edita precio de venta, costo estimado en Bs y disponibilidad.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-semibold text-white/65"><b className="text-emerald-300">{activePackages}</b> activos <span className="mx-1 text-white/25">/</span> {data.prices.length} total</span>
+            {belowCostPackages > 0 && <span className="rounded-xl border border-rose-300/20 bg-rose-300/[0.06] px-3 py-2 text-xs font-bold text-rose-200">{belowCostPackages} bajo costo</span>}
+          </div>
+        </div>
+
+        <div className="hidden grid-cols-[minmax(180px,1.5fr)_minmax(120px,.75fr)_minmax(120px,.75fr)_100px_minmax(170px,auto)] gap-3 border-b border-white/[0.06] bg-white/[0.02] px-4 py-2.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-white/35 lg:grid lg:px-5">
+          <span>Paquete Rels</span><span>Venta · Bs</span><span>Costo · Bs</span><span>Estado</span><span className="text-right">Acciones</span>
+        </div>
+
+        <div className="divide-y divide-white/[0.06]">
+          {data.prices.map((p) => {
+            const d = rows[p.id] || draftOf(p);
+            const k = 'p-' + p.id;
+            const set = (f, v) => setRows((r) => ({ ...r, [p.id]: { ...d, [f]: v } }));
+            return (
+              <div key={p.id} className="grid grid-cols-2 items-center gap-3 px-4 py-4 transition hover:bg-white/[0.015] sm:grid-cols-[minmax(0,1.4fr)_minmax(110px,.7fr)_minmax(110px,.7fr)_auto] lg:grid-cols-[minmax(180px,1.5fr)_minmax(120px,.75fr)_minmax(120px,.75fr)_100px_minmax(170px,auto)] lg:px-5">
+                <label className="col-span-2 min-w-0 sm:col-span-1">
+                  <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-white/35 lg:sr-only">Nombre del paquete</span>
+                  <input className={input + ' py-2.5'} aria-label={'Nombre de paquete ' + p.id} value={d.label} onChange={(e) => set('label', e.target.value)} />
+                </label>
+                <label className="min-w-0">
+                  <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-white/35 lg:sr-only">Venta · Bs</span>
+                  <input className={input + ' py-2.5'} inputMode="decimal" placeholder="Precio Bs" aria-label={'Precio de venta ' + p.id} value={d.price} onChange={(e) => set('price', e.target.value)} />
+                </label>
+                <label className="min-w-0">
+                  <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-white/35 lg:sr-only">Costo estimado · Bs</span>
+                  <input className={input + ' py-2.5'} inputMode="decimal" placeholder="Costo Bs" aria-label={'Costo ' + p.id} value={d.cost} onChange={(e) => set('cost', e.target.value)} />
+                </label>
                 <button
                   type="button"
+                  aria-pressed={p.active}
+                  aria-label={(p.active ? 'Desactivar ' : 'Activar ') + d.label}
                   disabled={busy === k}
                   onClick={() => send(k, { action: 'precio', id: p.id, active: !p.active }, p.id)}
-                  className={
-                    'rounded-full border px-3 py-1 text-xs font-bold ' +
-                    (p.active ? 'border-emerald-400/50 text-emerald-300' : 'border-white/20 text-white/60')
-                  }
+                  className={'col-span-2 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-bold transition sm:col-span-1 ' + (p.active ? 'border-emerald-300/20 bg-emerald-300/[0.05] text-emerald-200 hover:bg-emerald-300/[0.1]' : 'border-white/10 bg-white/[0.03] text-white/55 hover:bg-white/[0.07]')}
                 >
-                  {p.active ? 'Activo' : 'Inactivo'}
+                  <span className={'h-1.5 w-1.5 rounded-full ' + (p.active ? 'bg-emerald-300' : 'bg-white/30')} />{p.active ? 'Activo' : 'Inactivo'}
                 </button>
+                <div className="col-span-2 flex flex-wrap justify-end gap-2 sm:col-span-4 lg:col-span-1">
+                  <button type="button" className={btn + ' min-h-10 px-3 py-2 text-xs'} disabled={busy === k} onClick={() => send(k, { action: 'precio', id: p.id, label: d.label, price: d.price, cost: d.cost }, p.id)}>
+                    {busy === k ? 'Guardando…' : 'Guardar'}
+                  </button>
+                  <button type="button" disabled={p.active || busy !== ''} onClick={() => removePackage(p)} className="inline-flex min-h-10 items-center rounded-xl border border-white/10 px-3 text-xs font-bold text-white/50 transition hover:border-red-300/25 hover:bg-red-300/[0.05] hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-30" aria-label={'Eliminar ' + d.label}>
+                    Eliminar
+                  </button>
+                </div>
+                <div className="col-span-2 sm:col-span-4 lg:col-span-5">
+                  {d.price !== '' && d.cost !== '' && Number(d.cost) > Number(d.price) && <p className="text-[11px] font-semibold text-rose-300">El costo estimado supera el precio de venta por Bs {(Number(d.cost) - Number(d.price)).toFixed(2)}. Revisa el precio o costo antes de vender.</p>}
+                  {p.active && <p className="text-[11px] text-white/35">Para eliminarlo, desactívalo primero.</p>}
+                  {note(k)}
+                </div>
               </div>
-              <input
-                className={input + ' mt-2'}
-                aria-label="Nombre del paquete"
-                value={d.label}
-                onChange={(e) => set('label', e.target.value)}
-              />
-              <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <input
-                  className={input}
-                  inputMode="decimal"
-                  placeholder="Precio Bs"
-                  aria-label="Precio en Bs"
-                  value={d.price}
-                  onChange={(e) => set('price', e.target.value)}
-                />
-                <input
-                  className={input}
-                  inputMode="decimal"
-                  placeholder="Costo Bs"
-                  aria-label="Costo en Bs"
-                  value={d.cost}
-                  onChange={(e) => set('cost', e.target.value)}
-                />
-              </div>
-              <button
-                type="button"
-                className={btn + ' mt-3 w-full sm:w-auto'}
-                disabled={busy === k}
-                onClick={() => send(k, { action: 'precio', id: p.id, label: d.label, price: d.price, cost: d.cost }, p.id)}
-              >
-                {busy === k ? 'Guardando...' : 'Guardar cambios'}
-              </button>
-
-              <button
-                type="button"
-                disabled={p.active || busy !== ''}
-                onClick={() => removePackage(p)}
-                className="mt-2 rounded-xl border border-red-300/15 px-4 py-2.5 text-sm font-bold text-red-200/80 transition hover:bg-red-300/[0.06] disabled:cursor-not-allowed disabled:opacity-35 sm:ml-2"
-              >
-                {busy === k ? 'Procesando...' : 'Eliminar paquete'}
-              </button>
-              {p.active && (
-                <p className="mt-2 text-xs text-white/50">
-                  Desactiva el paquete antes de eliminarlo.
-                </p>
-              )}
-              {note(k)}
-            </div>
-          );
-        })}
+            );
+          })}
         </div>
-      </div>
+      </section>
     </div>
   );
 }

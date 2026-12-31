@@ -18,16 +18,25 @@ export async function GET(req) {
     if (trc20Activo()) await revisarUsdt(code);
     const cripto = await revisarPedido(code);
     await maybeRefreshRelsOrder(code);
-    const rows = await sql()`SELECT status, payment_mode, price, co_status FROM orders WHERE code = ${code}`;
+    const rows = await sql()`SELECT o.status, o.payment_mode, o.price, o.co_status, o.discount,
+        f.status AS rels_status
+      FROM orders o
+      LEFT JOIN rels_order_fulfillments f ON f.order_id = o.id
+      WHERE o.code = ${code}`;
     if (!rows[0]) return json({ error: 'no_existe' }, 404);
     return json({
       status: rows[0].status,
       paymentMode: rows[0].payment_mode,
+      discount: rows[0].discount === true,
+      relsStatus: rows[0].rels_status || null,
       cripto: cripto || undefined,
       price: rows[0].payment_mode === 'MANUAL'
         ? Number(rows[0].price)
         : undefined,
-      problema: rows[0].status === 'PAGADO' && /^(error|incierto)/.test(String(rows[0].co_status || '')),
+      problema: rows[0].status === 'PAGADO' && (
+        (rows[0].discount === true && ['error', 'incierto', 'devuelto'].includes(String(rows[0].rels_status || ''))) ||
+        (rows[0].discount !== true && /^(error|incierto|failed|partially|refunded)/.test(String(rows[0].co_status || '')))
+      ),
     });
   } catch (e) {
     console.error('estado error', e?.code || '', e?.message || '');

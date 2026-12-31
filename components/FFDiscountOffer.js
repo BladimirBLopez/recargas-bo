@@ -357,7 +357,7 @@ export default function FFDiscountOffer({
           {!busy && <span aria-hidden="true">→</span>}
         </button>
         {message && offers && <p role="status" aria-live="polite" className="mt-3 rounded-xl border border-white/10 bg-white/[0.04] p-3 text-sm leading-5 text-white/75">{message}</p>}
-        <p className="mt-3 text-xs leading-5 text-white/40">Paga el precio mostrado. Cuando se confirme el pago, entregaremos tu oferta.</p>
+        <p className="mt-3 text-xs leading-5 text-white/40">Paga el precio mostrado. Al confirmar el pago, completaremos la compra de la oferta en Rels Store y actualizaremos el estado aquí.</p>
       </aside>
     </section>
   );

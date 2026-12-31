@@ -129,7 +129,7 @@ export default function Pedidos() {
 
   async function change(o, next) {
     if (next === 'CANCELADO' && !window.confirm('Cancelar el pedido ' + o.code + '?')) return;
-    if (next === 'ENTREGADO' && o.discount === true && !window.confirm('Ya entregaste la oferta del pedido ' + o.code + '?')) return;
+    if (next === 'ENTREGADO' && o.discount === true && !window.confirm('Confirma que la oferta de Rels ya fue comprada y entregada para el pedido ' + o.code + '?')) return;
     if (next === 'ENTREGADO' && o.discount !== true && /^(error|incierto)/.test(String(o.co_status || '')) && !window.confirm('CentralOne no confirma la entrega de ' + o.code + '. Ya lo entregaste manualmente?')) return;
     setErr('');
     setBusy(o.id);
@@ -335,7 +335,8 @@ export default function Pedidos() {
         {shown.map((o) => {
           const st = ST[o.status] || ST.EXPIRADO;
           const working = busy === o.id;
-          const problema = o.status === 'PAGADO' && (o.discount === true ? false : /^(error|incierto|failed|partially|refunded)/.test(String(o.co_status || '')));
+          const relsProblem = o.discount === true && ['error', 'incierto', 'devuelto'].includes(String(o.rels_status || ''));
+          const problema = o.status === 'PAGADO' && (relsProblem || (o.discount !== true && /^(error|incierto|failed|partially|refunded)/.test(String(o.co_status || ''))));
           const isOpen = open === o.id;
           const auto = o.payment_mode === 'AUTOMATICO';
           return (
@@ -354,7 +355,13 @@ export default function Pedidos() {
                     {o.metodo && <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-white/80">{o.metodo}</span>}
                   </div>
                   {o.discount === true && o.status === 'PAGADO' && (
-                    <div className="mt-1.5 text-xs font-semibold text-amber-300">Oferta por ID: entrégala a mano</div>
+                    <div className={'mt-1.5 text-xs font-semibold ' + (problema ? 'text-red-300' : 'text-amber-300')}>
+                      {o.rels_status === 'devuelto'
+                        ? 'Rels devolvió el pedido · revisar devolución al cliente'
+                        : problema
+                          ? 'La entrega Rels requiere revisión'
+                          : 'Oferta por ID · entrega manual pendiente'}
+                    </div>
                   )}
                   {problema && o.discount !== true && (
                     <div className="mt-1.5 text-xs font-semibold text-red-300">
@@ -382,7 +389,7 @@ export default function Pedidos() {
                       onClick={() => copy('q' + o.id, o.player_id)}
                       className="col-span-2 flex min-h-[48px] items-center justify-center rounded-xl bg-gradient-to-r from-yellow-300 to-orange-400 px-3 text-sm font-bold text-black"
                     >
-                      Copiar ID y comprar en Rels
+                      Abrir Rels para comprar (ID copiado)
                     </a>
                   )}
                   <button
@@ -394,9 +401,7 @@ export default function Pedidos() {
                   </button>
                   <button
                     disabled={working}
-                    onClick={() => {
-                      if (o.discount === true || window.confirm('¿Marcar ' + o.code + ' como entregado?')) change(o, 'ENTREGADO');
-                    }}
+                    onClick={() => change(o, 'ENTREGADO')}
                     className="min-h-[44px] rounded-xl bg-emerald-400 px-3 text-sm font-bold text-black disabled:opacity-50"
                   >
                     {working ? 'Guardando…' : 'Marcar entregado'}
@@ -424,7 +429,7 @@ export default function Pedidos() {
                     {o.paid_at && <div>Pagado: {fmt(o.paid_at)}</div>}
                   </div>
 
-                  {o.discount === true && problema && o.rels_status !== 'devuelto' && (
+                  {o.discount === true && problema && !['devuelto', 'entregado'].includes(String(o.rels_status || '')) && (
                     <button
                       type="button"
                       disabled={working}

@@ -1,12 +1,9 @@
 import { allGames } from '../../../../lib/games-state.js';
-import { games } from '../../../../data/games.js';
 import { sql } from '../../../../lib/db.js';
 import { isAdmin } from '../../../../lib/admin.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-const MAX_PER_GAME = 30;
 
 function json(body, status = 200) {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -30,37 +27,7 @@ async function readBody(req) {
 // Crear un paquete propio en un juego base.
 export async function POST(req) {
   if (!await isAdmin(req)) return json({ error: 'no_autorizado' }, 401);
-  const body = await readBody(req);
-  if (!body) return json({ error: 'json_invalido' }, 400);
-  const slug = String(body.slug || '');
-  if (!games.some((g) => g.slug === slug)) return json({ error: 'juego_invalido' }, 400);
-  const label = String(body.label || '').trim().slice(0, 40);
-  const price = num(body.price, 0.01, 100000);
-  if (!label || !price.ok || price.v === null) return json({ error: 'datos_invalidos' }, 400);
-  try {
-    const q = sql();
-    const game = (await allGames()).find((g) => g.slug === slug);
-    const current = game?.packages || [];
-    if (current.length >= MAX_PER_GAME) return json({ error: 'demasiados' }, 400);
-    if (current.some((p) => String(p.label).trim().toLowerCase() === label.toLowerCase())) {
-      return json({ error: 'existe' }, 409);
-    }
-    for (let i = 0; i < 3; i++) {
-      const id = 'cp-' + Math.random().toString(36).slice(2, 10);
-      try {
-        await q`INSERT INTO custom_packages (id, game_slug, label, price, sort)
-          VALUES (${id}, ${slug}, ${label}, ${price.v},
-            (SELECT COALESCE(MAX(sort), 0) + 1 FROM custom_packages WHERE game_slug = ${slug}))`;
-        return json({ ok: true, id });
-      } catch (e) {
-        if (e?.code !== '23505') throw e;
-      }
-    }
-    return json({ error: 'id_repetido' }, 500);
-  } catch (e) {
-    console.error('paquetes post error', e?.code || '', e?.message || '');
-    return json({ error: 'db' }, 500);
-  }
+  return json({ error: 'catalogo_solo_proveedor' }, 403);
 }
 
 export async function PATCH(req) {
@@ -72,6 +39,8 @@ export async function PATCH(req) {
   if (!ids.has(id)) return json({ error: 'paquete_invalido' }, 400);
   try {
     const q = sql();
+    const providerLink = await q`SELECT 1 FROM co_products WHERE package_id = ${id} LIMIT 1`;
+    if (!providerLink.length) return json({ error: 'paquete_no_vinculado' }, 403);
     if (body?.reset === true) {
       await q`DELETE FROM package_settings WHERE package_id = ${id}`;
       return json({ ok: true });

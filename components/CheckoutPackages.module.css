@@ -393,3 +393,326 @@
     transition: none;
   }
 }
+
+/* FRAGMENTOS FREE FIRE: colección premium */
+.fragmentHero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: 188px;
+  margin-bottom: 18px;
+  overflow: hidden;
+  padding: clamp(18px, 4vw, 30px);
+  border: 1px solid rgba(103, 232, 249, .24);
+  border-radius: 22px;
+  background:
+    linear-gradient(105deg, rgba(7, 17, 31, .98) 0%, rgba(8, 24, 41, .96) 53%, rgba(15, 31, 63, .9) 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 16px 38px rgba(2, 8, 23, .28);
+}
+
+.fragmentHero::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: '';
+  background: linear-gradient(90deg, transparent 48%, rgba(34, 211, 238, .08) 100%);
+  pointer-events: none;
+}
+
+.fragmentHeroOrb {
+  position: absolute;
+  z-index: 0;
+  top: -100px;
+  right: 3%;
+  width: 280px;
+  aspect-ratio: 1;
+  border: 1px solid rgba(103, 232, 249, .12);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(34, 211, 238, .12), rgba(37, 99, 235, .04) 48%, transparent 70%);
+  box-shadow: 0 0 0 28px rgba(103, 232, 249, .025), 0 0 0 56px rgba(103, 232, 249, .018);
+}
+
+.fragmentHeroArt {
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  right: 7%;
+  width: clamp(118px, 24vw, 192px);
+  aspect-ratio: 1;
+  transform: translateY(-50%) rotate(-8deg);
+  opacity: .9;
+  filter: drop-shadow(0 12px 28px rgba(34, 211, 238, .24));
+  pointer-events: none;
+}
+
+.fragmentHeroArt img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.fragmentHeroContent {
+  position: relative;
+  z-index: 1;
+  width: min(74%, 680px);
+}
+
+.fragmentEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #67e8f9;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .16em;
+}
+
+.fragmentMetrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.fragmentMetrics span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid rgba(125, 211, 252, .16);
+  border-radius: 10px;
+  background: rgba(2, 8, 23, .46);
+  color: rgba(224, 242, 254, .72);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.fragmentMetrics b {
+  color: #67e8f9;
+  font-size: 13px;
+  font-weight: 950;
+}
+
+.fragmentHeroMark {
+  position: absolute;
+  z-index: 2;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid rgba(103, 232, 249, .2);
+  border-radius: 12px;
+  background: rgba(8, 47, 73, .45);
+  color: #67e8f9;
+}
+
+.fragmentCards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(10px, 2vw, 15px);
+}
+
+.fragmentCards > .fragmentCard {
+  min-height: 176px;
+  border-color: rgba(103, 232, 249, .16);
+  border-radius: 18px;
+  background: linear-gradient(145deg, #091625 0%, #0b1728 53%, #10182d 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.045), 0 8px 20px rgba(0,0,0,.2);
+}
+
+.fragmentCards > .fragmentCard::before {
+  position: absolute;
+  z-index: 0;
+  top: -48px;
+  right: -42px;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(34, 211, 238, .16), transparent 68%);
+  content: '';
+  pointer-events: none;
+}
+
+.fragmentCards > .fragmentCard .artCardVisual {
+  top: 12px;
+  right: 7px;
+  width: 53%;
+  height: 73%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 25%, #000 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 25%, #000 100%);
+}
+
+.fragmentCards > .fragmentCard .artCardGem {
+  justify-content: center;
+  padding: 4px;
+  filter: drop-shadow(0 0 13px rgba(34, 211, 238, .38));
+}
+
+.fragmentCards > .fragmentCard .artCardGemImg {
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.fragmentArtwork {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  color: #67e8f9;
+  filter: drop-shadow(0 0 12px rgba(34, 211, 238, .55));
+}
+
+.fragmentType {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  max-width: 58%;
+  padding: 5px 8px;
+  overflow: hidden;
+  border: 1px solid rgba(103, 232, 249, .2);
+  border-radius: 7px;
+  background: rgba(3, 12, 24, .78);
+  color: #a5f3fc;
+  font-size: 9px;
+  font-weight: 950;
+  letter-spacing: .08em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+}
+
+.fragmentCards > .fragmentCard .artCardContent {
+  min-height: 176px;
+  justify-content: flex-end;
+  padding: 12px;
+  padding-right: 40%;
+  background: linear-gradient(0deg, rgba(3, 9, 18, .84), rgba(3, 9, 18, .16) 70%, transparent);
+}
+
+.fragmentCards > .fragmentCard .artCardTitle {
+  color: #f8fafc;
+  font-size: clamp(12px, 3vw, 15px);
+  font-weight: 850;
+  line-height: 1.2;
+  text-shadow: 0 2px 8px rgba(0,0,0,.55);
+}
+
+.fragmentCards > .fragmentCard .artCardPrice {
+  margin-top: 8px;
+  color: #67e8f9;
+  font-size: clamp(20px, 5vw, 27px);
+  text-shadow: 0 0 18px rgba(34, 211, 238, .22);
+}
+
+.fragmentCards > .fragmentCard[aria-pressed="true"] {
+  border-color: rgba(103, 232, 249, .88);
+  background: linear-gradient(145deg, #0a2232 0%, #0d2135 53%, #101d39 100%);
+  box-shadow: 0 0 0 1px rgba(34, 211, 238, .22), 0 0 28px rgba(34, 211, 238, .16);
+}
+
+.fragmentCards > .fragmentCard .artCardBadge {
+  border: 1px solid rgba(3, 12, 24, .2);
+  border-top-left-radius: 10px;
+  background: linear-gradient(135deg, #67e8f9, #60a5fa);
+  color: #071522;
+}
+
+@media (min-width: 640px) {
+  .fragmentCards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .fragmentCards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 460px) {
+  .fragmentHero {
+    min-height: 200px;
+    align-items: flex-start;
+    padding: 19px 16px;
+  }
+
+  .fragmentHeroContent {
+    width: 100%;
+    padding-right: 34px;
+  }
+
+  .fragmentHeroArt {
+    top: auto;
+    right: -8px;
+    bottom: -28px;
+    width: 122px;
+    transform: rotate(-10deg);
+    opacity: .32;
+  }
+
+  .fragmentHeroMark {
+    top: 14px;
+    right: 14px;
+    width: 32px;
+    height: 32px;
+  }
+
+  .fragmentMetrics {
+    gap: 6px;
+    margin-top: 13px;
+  }
+
+  .fragmentMetrics span {
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+
+  .fragmentCards > .fragmentCard {
+    min-height: 164px;
+  }
+
+  .fragmentCards > .fragmentCard .artCardContent {
+    min-height: 164px;
+    padding: 10px;
+    padding-right: 36%;
+  }
+
+  .fragmentCards > .fragmentCard .artCardVisual {
+    right: 0;
+    width: 52%;
+  }
+}
+
+@media (max-width: 340px) {
+  .fragmentCards > .fragmentCard {
+    min-height: 154px;
+  }
+
+  .fragmentCards > .fragmentCard .artCardContent {
+    min-height: 154px;
+    padding-right: 29%;
+  }
+
+  .fragmentCards > .fragmentCard .artCardTitle {
+    font-size: 11px;
+  }
+
+  .fragmentType {
+    left: 8px;
+    top: 8px;
+    font-size: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fragmentCards > .fragmentCard {
+    transition: none;
+  }
+}

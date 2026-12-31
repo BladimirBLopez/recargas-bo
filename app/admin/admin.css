@@ -3,7 +3,7 @@
   --accent2: 0 123 255;
   --fondo: #07111f; --sup: #0f2036; --sup2: #16304d; --campo: #0a1829; --barra: #0a1a30;
   --linea: rgb(148 197 255 / 0.13); --t1: #f3f8ff; --t2: #a9bbd1; --t3: #7f93ab;
-  min-height: 100vh; background: var(--fondo); color: var(--t1);
+  min-height: 100vh; background: radial-gradient(ellipse 70% 35% at 55% -12%, rgb(0 217 255 / .075), transparent 72%), var(--fondo); color: var(--t1);
 }
 html[data-theme='light'] .adm {
   --accent2: 0 100 200;
@@ -20,6 +20,32 @@ html .adm.adm.adm .barra { background-color: var(--barra); border-color: var(--l
 html .adm.adm.adm :is(input:not([type='checkbox']), textarea, select) { background-color: var(--campo); border-color: var(--linea); color: var(--t1); }
 html .adm.adm.adm :is(input, textarea)::placeholder { color: var(--t3); }
 html .adm.adm.adm :is(button, a, input, select, textarea):focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+
+/* Una jerarquía visual consistente para todas las pantallas del back office. */
+html .adm.adm.adm :is(button, a)[class*='from-yellow-300'][class*='to-orange-400'] {
+  background-image: linear-gradient(135deg, #22d3ee, #0ea5e9) !important;
+  color: #062338 !important;
+  box-shadow: 0 8px 22px rgb(14 165 233 / .14);
+}
+html .adm.adm.adm :is(button, a) { transition-duration: 160ms; }
+html .adm.adm.adm :is(button, a):disabled { cursor: not-allowed; }
+html .adm.adm.adm :is(input:not([type='checkbox']), textarea, select) {
+  min-height: 42px;
+  border-radius: 12px;
+  transition: border-color 160ms, box-shadow 160ms;
+}
+html .adm.adm.adm :is(input:not([type='checkbox']), textarea, select):focus {
+  border-color: rgb(var(--accent) / .65);
+  box-shadow: 0 0 0 3px rgb(var(--accent) / .10);
+}
+html .adm.adm.adm :is(section, article)[class*='shadow-black'] { box-shadow: 0 12px 30px rgb(0 0 0 / .12); }
+html .adm.adm.adm [role='tablist'] { scrollbar-width: thin; scrollbar-color: rgb(var(--accent) / .35) transparent; }
+html[data-theme='light'] .adm.adm.adm :is(button, a)[class*='from-yellow-300'][class*='to-orange-400'] { color: #082f49 !important; }
+
+@media (max-width: 640px) {
+  .adm main { padding-top: 1rem; }
+  .adm main :is(section, article)[class*='rounded-2xl'][class*='border'] { border-radius: 16px; }
+}
 
 /* Texto con un solo orden de importancia */
 html .adm.adm.adm .text-white, html .adm.adm.adm [class*='bg-gradient-to-br'] .text-white { color: var(--t1); }

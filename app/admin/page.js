@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { MdPendingActions, MdPaid, MdTrendingUp, MdDoneAll, MdArrowForward, MdErrorOutline, MdAccountBalanceWallet } from 'react-icons/md';
+import { MdPendingActions, MdPaid, MdTrendingUp, MdDoneAll, MdArrowForward, MdErrorOutline, MdAccountBalanceWallet, MdLocalOffer } from 'react-icons/md';
 import { useAdmin } from '@/components/admin/AdminShell';
 import { Kpi, ST, bs, ago, pretty } from '@/components/admin/ui';
 
@@ -21,10 +21,12 @@ export default function Resumen() {
   const topMax = Math.max(1, ...data.top.map((t) => t.total));
   const gan = data.ganancia || {};
   const recientes = data.recientes || [];
-  const enProceso = Math.max(0, data.counts.PAGADO - (data.fallidas || 0));
+  const ofertasPorEntregar = data.ofertasPorEntregar || 0;
+  const enProceso = Math.max(0, data.counts.PAGADO - (data.fallidas || 0) - ofertasPorEntregar);
   const atender = [
     [data.fallidas, 'Entregas con problema', 'El cliente ya pagó', '/admin/pedidos?tab=PAGADO', MdErrorOutline, 'border-red-400/40 bg-red-400/10 text-red-300'],
     [data.porRevisar, 'Pagos por revisar', 'Llegó dinero sin pedido claro', '/admin/pagos', MdAccountBalanceWallet, 'border-amber-400/40 bg-amber-400/10 text-amber-300'],
+    [ofertasPorEntregar, 'Ofertas Rels por entregar', 'Pago confirmado · compra manual', '/admin/pedidos?tab=PAGADO', MdLocalOffer, 'border-orange-400/40 bg-orange-400/10 text-orange-300'],
     [enProceso, 'Por entregar', 'Pagados, falta la entrega', '/admin/pedidos?tab=PAGADO', MdPaid, 'border-sky-400/40 bg-sky-400/10 text-sky-300'],
   ].filter(([n]) => n > 0);
 
@@ -37,7 +39,7 @@ export default function Resumen() {
             <MdDoneAll className="shrink-0 text-2xl" /> Todo al día. No hay nada por resolver.
           </div>
         ) : (
-          <div className="grid gap-2 md:grid-cols-3">
+          <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
             {atender.map(([n, titulo, detalle, href, Icon, tono]) => (
               <Link key={titulo} href={href} className={'flex items-center gap-3 rounded-2xl border px-4 py-3.5 transition active:scale-[0.99] ' + tono}>
                 <Icon className="shrink-0 text-2xl" />

@@ -19,7 +19,7 @@ export async function GET(req) {
     const pagos = await Promise.all(
       rows.map(async (p) => {
         const [candidatos, pagados] = await Promise.all([
-          q`SELECT code, status, game_slug, package_label, player_id, nickname, created_at FROM orders
+          q`SELECT code, status, game_slug, package_label, player_id, nickname, discount, created_at FROM orders
             WHERE price = ${p.amount}::numeric AND status IN ('PENDIENTE','EXPIRADO','CANCELADO')
               AND payment_mode = 'AUTOMATICO'
               AND created_at > now() - interval '2 days'
@@ -73,10 +73,27 @@ export async function POST(req) {
     const upd = await q`UPDATE orders SET status = 'PAGADO', paid_at = now()
       WHERE code = ${code} AND price = ${p.amount}::numeric AND status IN ('PENDIENTE','EXPIRADO','CANCELADO')
         AND payment_mode = 'AUTOMATICO'
-      RETURNING id`;
+      RETURNING id, discount`;
     if (!upd[0]) return json({ error: 'pedido_no_valido' }, 409);
     await q`UPDATE pagos_recibidos SET status = 'confirmado', order_code = ${code} WHERE msg_id = ${msgId}`;
-    try { const { entregar } = await import('../../../../lib/centralone.js'); await entregar(code); } catch (e) { console.error('entregar error', e?.message || ''); }
+    try {
+      if (upd[0].discount === true) {
+        const { purchaseDiscountOrder } = await import('../../../../lib/rels.js');
+        const delivery = await purchaseDiscountOrder(code);
+        if (!delivery.ok && delivery.aviso) {
+          const token = process.env.TELEGRAM_BOT_TOKEN;
+          const chat = process.env.TELEGRAM_CHAT_ID;
+          if (token && chat) await fetch('https://api.telegram.org/bot' + token + '/sendMessage', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chat_id: chat, text: delivery.aviso, disable_web_page_preview: true }),
+          });
+        }
+      } else {
+        const { entregar } = await import('../../../../lib/centralone.js');
+        await entregar(code);
+      }
+    } catch (e) { console.error('admin fulfillment error', e?.code || ''); }
     return json({ ok: true });
   } catch (e) {
     console.error('admin pagos post error', e?.code || '', e?.message || '');

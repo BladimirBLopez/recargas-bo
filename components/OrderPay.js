@@ -133,8 +133,8 @@ function Burst() {
   );
 }
 
-function Tracker({ done }) {
-  const steps = ['Pago recibido', 'Entregando', 'Entregada'];
+function Tracker({ done, manualOffer = false }) {
+  const steps = ['Pago recibido', manualOffer ? 'Compra en Rels' : 'Entregando', 'Entregada'];
   const completed = done ? 3 : 1;
   return (
     <div className="flex items-start justify-between px-2">
@@ -197,6 +197,8 @@ export default function OrderPay({ order, onBack, initialMethod = 'bank' }) {
     code: null,
     mode: null,
     price: null,
+    discount: false,
+    relsStatus: null,
     error: false,
   });
 
@@ -230,6 +232,8 @@ export default function OrderPay({ order, onBack, initialMethod = 'bank' }) {
             code: order.code,
             mode: null,
             price: null,
+            discount: false,
+            relsStatus: null,
             error: true,
           });
           return;
@@ -251,6 +255,8 @@ export default function OrderPay({ order, onBack, initialMethod = 'bank' }) {
             code: order.code,
             mode: null,
             price: null,
+            discount: false,
+            relsStatus: null,
             error: true,
           });
           return;
@@ -260,6 +266,8 @@ export default function OrderPay({ order, onBack, initialMethod = 'bank' }) {
           code: order.code,
           mode,
           price: mode === 'MANUAL' ? price : null,
+          discount: d?.discount === true,
+          relsStatus: d?.relsStatus || null,
           problema: d?.problema === true,
           error: false,
         });
@@ -271,6 +279,8 @@ export default function OrderPay({ order, onBack, initialMethod = 'bank' }) {
           code: order.code,
           mode: null,
           price: null,
+          discount: false,
+          relsStatus: null,
           error: true,
         });
       }
@@ -400,18 +410,22 @@ export default function OrderPay({ order, onBack, initialMethod = 'bank' }) {
   if (OK.includes(status)) {
     const done = status === 'ENTREGADO';
     const problema = status === 'PAGADO' && paymentInfo.problema === true;
+    const manualOffer = paymentInfo.discount === true;
+    const manualPending = manualOffer && !problema && !['en_proceso', 'entregado'].includes(String(paymentInfo.relsStatus || ''));
     return (
       <div className="space-y-6 pb-10 text-center">
         <div className="pt-6">
           <Burst />
           <motion.h2 {...fade(0.2)} className="mt-3 font-display text-4xl font-extrabold uppercase italic">
-            {done ? '¡Recarga entregada!' : '¡Pago recibido!'}
+            {done ? (manualOffer ? '¡Oferta entregada!' : '¡Recarga entregada!') : '¡Pago recibido!'}
           </motion.h2>
           <motion.p {...fade(0.3)} className="mt-2 text-white/70">
             {done
-              ? 'Tu recarga ya está en tu cuenta. ¡Gracias por tu compra!'
+              ? (manualOffer ? 'Tu oferta ya fue entregada. ¡Gracias por tu compra!' : 'Tu recarga ya está en tu cuenta. ¡Gracias por tu compra!')
               : problema
                 ? 'Recibimos tu pago. Estamos revisando tu pedido y te avisamos en breve. Si tarda, escríbenos por WhatsApp.'
+                : manualPending
+                  ? 'Tu pago fue confirmado. Estamos completando la compra de tu oferta y actualizaremos aquí el estado de entrega.'
                 : 'Estamos entregando tu recarga. Te llegará en unos minutos.'}
           </motion.p>
           <motion.p {...fade(0.35)} className="mt-1 text-sm text-white/50">
@@ -419,7 +433,7 @@ export default function OrderPay({ order, onBack, initialMethod = 'bank' }) {
           </motion.p>
         </div>
         <motion.div {...fade(0.4)}>
-          <Tracker done={done} />
+          <Tracker done={done} manualOffer={manualOffer} />
         </motion.div>
         <motion.div {...fade(0.5)} className="text-left">
           <Summary order={order} />
@@ -703,7 +717,7 @@ export default function OrderPay({ order, onBack, initialMethod = 'bank' }) {
         )}
       </AnimatePresence>
 
-      <p className="text-center text-xs text-white/40">Entregamos tu recarga cuando confirmemos tu pago.</p>
+      <p className="text-center text-xs text-white/40">Procesamos tu pedido después de confirmar el pago.</p>
     </div>
   );
 }

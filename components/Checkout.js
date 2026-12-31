@@ -7,6 +7,7 @@ import {
   MdDescription,
   MdListAlt,
   MdLock,
+  MdAutoAwesome,
 } from 'react-icons/md';
 import { motion } from 'framer-motion';
 import OrderPay from '@/components/OrderPay';
@@ -159,6 +160,7 @@ export default function Checkout({ game }) {
   const shown = list;
 
   const isFF = game.slug === 'free-fire';
+  const fragmentTab = isFF && active === 'fragmentos';
   const activeName = sectionTabs.find((s) => s.id === active)?.name || '';
   const isLikes = /like/i.test(String(active)) || /like/i.test(activeName);
   const isRbx = game.slug === 'roblox';
@@ -456,8 +458,12 @@ export default function Checkout({ game }) {
                 }}
                 className={`rounded-xl border-2 py-2.5 font-display text-base font-bold uppercase tracking-wide transition ${
                   active === s.id && !discTab
-                    ? 'border-yellow-300 bg-gradient-to-r from-yellow-300 to-orange-400 text-black shadow-[0_0_16px_-4px_rgb(var(--accent)/0.7)]'
-                    : 'border-white/10 bg-zinc-950 text-white/70'
+                    ? s.id === 'fragmentos'
+                      ? 'border-cyan-200 bg-gradient-to-r from-cyan-300 to-blue-400 text-slate-950 shadow-[0_0_18px_-4px_rgba(34,211,238,.62)]'
+                      : 'border-yellow-300 bg-gradient-to-r from-yellow-300 to-orange-400 text-black shadow-[0_0_16px_-4px_rgb(var(--accent)/0.7)]'
+                    : s.id === 'fragmentos'
+                      ? 'border-cyan-300/20 bg-slate-950/80 text-cyan-100/75 hover:border-cyan-200/50'
+                      : 'border-white/10 bg-zinc-950 text-white/70'
                 }`}
               >
                 {s.name}
@@ -486,15 +492,21 @@ export default function Checkout({ game }) {
         )}
 
         {isFF && active === 'fragmentos' && (
-          <div className="mb-4 rounded-2xl border border-cyan-300/20 bg-gradient-to-r from-cyan-400/[0.08] via-slate-900/70 to-blue-500/[0.08] p-4 sm:flex sm:items-center sm:justify-between sm:gap-5">
-            <div className="min-w-0">
-              <p className="font-display text-base font-extrabold text-white sm:text-lg">Fragmentos y cajas</p>
-              <p className="mt-1 text-sm leading-5 text-white/60">Elige una presentacion disponible. El precio y el stock corresponden al paquete seleccionado.</p>
+          <div className={styles.fragmentHero}>
+            <div className={styles.fragmentHeroOrb} aria-hidden="true" />
+            <div className={styles.fragmentHeroArt} aria-hidden="true">
+              <img src="/games/caja-fragmentos-evo.png" alt="" />
             </div>
-            <div className="mt-3 flex shrink-0 flex-wrap gap-2 sm:mt-0">
-              <span className="rounded-lg border border-cyan-200/15 bg-black/20 px-2.5 py-1.5 text-xs font-semibold text-cyan-100">{shown.filter((p) => /caja/i.test(String(p.label || ''))).length} opciones de cajas</span>
-              <span className="rounded-lg border border-blue-200/15 bg-black/20 px-2.5 py-1.5 text-xs font-semibold text-blue-100">{shown.filter((p) => /fragment/i.test(String(p.label || '')) && !/caja/i.test(String(p.label || ''))).length} paquetes de fragmentos</span>
+            <div className={styles.fragmentHeroContent}>
+              <span className={styles.fragmentEyebrow}><MdAutoAwesome size={15} /> COLECCIÓN FREE FIRE</span>
+              <h3 className="mt-2 font-display text-xl font-black uppercase italic tracking-tight text-white sm:text-2xl">Fragmentos evolutivos</h3>
+              <p className="mt-1.5 max-w-xl text-sm leading-5 text-slate-300/80">Elige entre paquetes de fragmentos y cajas. Revisa el precio y la disponibilidad de cada opción antes de continuar.</p>
+              <div className={styles.fragmentMetrics}>
+                <span><b>{shown.filter((p) => /fragment/i.test(String(p.label || '')) && !/caja/i.test(String(p.label || ''))).length}</b> paquetes de fragmentos</span>
+                <span><b>{shown.filter((p) => /caja/i.test(String(p.label || ''))).length}</b> cajas disponibles</span>
+              </div>
             </div>
+            <div className={styles.fragmentHeroMark} aria-hidden="true"><MdAutoAwesome size={21} /></div>
           </div>
         )}
 
@@ -509,10 +521,12 @@ export default function Checkout({ game }) {
           </div>
         )}
 
-        <div className={`${styles.cards} ${useArtworkCards ? styles.artCards : ""}`}>
+        <div className={`${styles.cards} ${useArtworkCards ? styles.artCards : ""} ${fragmentTab ? styles.fragmentCards : ""}`}>
           {(discTab ? [] : shown).map((p) => {
             const { big, unit, num } = parse(p.label);
             const on = pkgId === p.id;
+            const packageLabel = String(p.label || '');
+            const fragmentOnly = /fragment/i.test(packageLabel) && !/caja/i.test(packageLabel);
             const gemN = parseInt(String(big).replace(/\D/g, ''), 10) || 0;
             const gemSize = gemN >= 2000 ? 62 : gemN >= 500 ? 50 : gemN >= 300 ? 42 : 34;
             const memImg = /caja/i.test(String(p.label)) && /fragmento/i.test(String(p.label)) ? '/games/caja-fragmentos-evo.png' : /booyah/i.test(String(p.label)) ? '/games/pase-booyah-premium.png' : /tarjeta/i.test(String(p.label)) ? (/semanal/i.test(String(p.label)) ? '/games/mem-semanal.png' : /mensual/i.test(String(p.label)) ? '/games/mem-mensual.png' : /b[aá]sica/i.test(String(p.label)) ? '/games/mem-basica.png' : null) : null;
@@ -556,7 +570,7 @@ export default function Checkout({ game }) {
                 aria-pressed={on}
                 className={`relative w-full min-w-0 border-2 text-left transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 ${
                   useArtworkCards
-                    ? `${styles.artCard} ${p.recommended ? styles.artCardRecommended : ''}`
+                    ? `${styles.artCard} ${fragmentTab ? styles.fragmentCard : ''} ${p.recommended ? styles.artCardRecommended : ''}`
                     : `flex flex-col rounded-2xl p-3 sm:p-4 ${
                         on
                           ? 'border-yellow-300 bg-gradient-to-br from-yellow-300/25 to-yellow-300/5 shadow-[0_0_26px_-4px_rgb(var(--accent)/0.8)]'
@@ -570,7 +584,9 @@ export default function Checkout({ game }) {
                   <>
                     <div className={styles.artCardVisual} aria-hidden="true">
                       {isFF ? (
-                        (gemN > 0 || memImg) ? (
+                        fragmentTab && fragmentOnly ? (
+                          <span className={styles.fragmentArtwork}><MdAutoAwesome size={60} /></span>
+                        ) : (gemN > 0 || memImg) ? (
                           <span className={styles.artCardGem}>
                             <img src={memImg || (isLikes ? '/games/likes.png' : `/games/gem-${gemN >= 6160 ? 6 : gemN >= 2398 ? 5 : gemN >= 572 ? 3 : gemN >= 341 ? 2 : 1}.png`)} alt="" className={styles.artCardGemImg} />
                           </span>
@@ -581,6 +597,10 @@ export default function Checkout({ game }) {
                         <GameImg game={game} className={styles.artCardImage} />
                       )}
                     </div>
+
+                    {fragmentTab && (
+                      <span className={styles.fragmentType}>{/caja/i.test(packageLabel) ? 'CAJA DE REGALO' : 'FRAGMENTOS EVO'}</span>
+                    )}
 
                     <div className={styles.artCardContent}>
                       <div

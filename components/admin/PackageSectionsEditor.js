@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { MdEdit, MdCheck, MdClose } from 'react-icons/md';
+import { MdEdit, MdCheck, MdClose, MdExpandMore } from 'react-icons/md';
 
 const btn = 'rounded-xl border border-cyan-400/25 bg-[#163554] px-3 py-2 text-xs font-bold text-white disabled:opacity-40';
 const inp = 'w-full min-w-0 rounded-xl border border-white/15 bg-[#081A2F] px-3 py-2.5 text-sm text-white';
@@ -11,12 +11,11 @@ export default function PackageSectionsEditor({
 }) {
   const [sections, setSections] = useState([]);
   const [links, setLinks] = useState({});
-  const [name, setName] = useState('');
-  const [form, setForm] = useState(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [editId, setEditId] = useState(null);
   const [editName, setEditName] = useState('');
+  const [selectedId, setSelectedId] = useState('rec');
 
   async function load() {
     const r = await fetch(
@@ -54,10 +53,8 @@ export default function PackageSectionsEditor({
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || 'Error');
 
-      if (path === '/paquetes') await onChanged?.();
       await load();
 
-      if (method === 'POST' && !path) setName('');
       setMsg('Guardado correctamente');
       return true;
     } catch (e) {
@@ -98,56 +95,27 @@ export default function PackageSectionsEditor({
     return /pase/i.test(p.label) ? 'pass' : 'rec';
   }
 
-  async function createPackage(s) {
-    if (!form || form.sectionId !== s.id) return;
+  const visibleGroups = groups.filter(s =>
+    game.packages.some(p => groupOf(p) === s.id)
+  );
 
-    const label = form.label.trim();
-    const price = Number(form.price);
-
-    if (!label || label.length > 40 ||
-        !form.price.trim() ||
-        !Number.isFinite(price) ||
-        price <= 0 || price > 100000) {
-      setMsg('Revisa el nombre y el precio');
-      return;
+  useEffect(() => {
+    if (!visibleGroups.some(s => s.id === selectedId)) {
+      setSelectedId(visibleGroups[0]?.id || '');
     }
-
-    const ok = await send('POST', {
-      sectionId: s.id,
-      label,
-      price
-    }, '/paquetes');
-
-    if (ok) setForm(null);
-  }
+  }, [game.slug, sections, links, game.packages, selectedId]);
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-cyan-400/20 bg-[#102B49] p-4">
-        <h3 className="mb-3 font-bold">
-          Crear nueva sección
-        </h3>
-        <div className="flex gap-2">
-          <input
-            className={inp}
-            value={name}
-            maxLength={40}
-            placeholder="Ej. Tarjetas"
-            onChange={e => setName(e.target.value)}
-          />
-          <button
-            className={btn}
-            disabled={busy || !name.trim()}
-            onClick={() => send('POST', {
-              name: name.trim()
-            })}
-          >
-            + Crear
-          </button>
-        </div>
+      <div role="tablist" aria-label="Secciones de paquetes" className="flex gap-2 overflow-x-auto border-b border-white/10 pb-2">
+        {visibleGroups.map(s => {
+          const count = game.packages.filter(p => groupOf(p) === s.id).length;
+          return <button key={s.id} type="button" role="tab" aria-selected={selectedId === s.id} onClick={() => setSelectedId(s.id)} className={'shrink-0 rounded-xl px-3.5 py-2.5 text-xs font-bold transition ' + (selectedId === s.id ? 'bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/10' : 'border border-white/10 bg-[#0C1D32]/60 text-slate-400 hover:text-white')}>
+            {s.name}<span className={'ml-2 rounded-full px-1.5 py-0.5 text-[10px] ' + (selectedId === s.id ? 'bg-slate-950/15' : 'bg-white/[.07]')}>{count}</span>
+          </button>;
+        })}
       </div>
-
-      {groups.map(s => {
+      {visibleGroups.filter(s => s.id === selectedId).map(s => {
         const items = game.packages.filter(
           p => groupOf(p) === s.id
         );
@@ -198,13 +166,13 @@ export default function PackageSectionsEditor({
                     </button>
                   </h3>
                 )}
-                <p className="text-xs text-slate-400">
-                  {items.length} paquetes
-                </p>
+                <p className="text-xs text-slate-400">{items.length} paquetes en esta sección</p>
               </div>
 
               {!s.fixed && (
-                <div className="flex flex-wrap gap-1">
+                <details className="group relative">
+                  <summary className={btn + ' list-none cursor-pointer'}>Más</summary>
+                  <div className="absolute right-0 z-10 mt-1 flex min-w-36 flex-col gap-1 rounded-xl border border-white/10 bg-[#0B1F36] p-2 shadow-xl">
                   <button className={btn} disabled={busy}
                     onClick={() => send('PATCH', {
                       id: s.id, active: !s.active
@@ -228,10 +196,12 @@ export default function PackageSectionsEditor({
                     }}>
                     Eliminar
                   </button>
-                </div>
+                  </div>
+                </details>
               )}
             </div>
 
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {items.length === 0 && (
               <p className="text-xs text-slate-400">
                 Esta sección todavía no tiene paquetes.
@@ -239,15 +209,14 @@ export default function PackageSectionsEditor({
             )}
 
             {items.map(p => (
-              <div key={p.id} className="space-y-2">
+              <div key={p.id} className="min-w-0 space-y-2">
                 {renderPackage?.(p)}
 
-                <div className="flex items-center justify-end gap-2">
-                  <span className="text-xs text-slate-400">
-                    Mover a:
-                  </span>
+                <details className="group text-right">
+                  <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-[11px] font-semibold text-slate-400 hover:text-cyan-200">Ubicación <MdExpandMore className="transition-transform group-open:rotate-180" /></summary>
                   <select
-                    className={inp + ' !w-auto max-w-[65%]'}
+                    aria-label={'Ubicación de ' + p.label}
+                    className={inp + ' mt-2 !w-auto max-w-full'}
                     disabled={busy}
                     value={links[p.id] || ''}
                     onChange={e => send('PATCH', {
@@ -264,63 +233,11 @@ export default function PackageSectionsEditor({
                       </option>
                     ))}
                   </select>
-                </div>
+                </details>
               </div>
             ))}
 
-            {form?.sectionId === s.id ? (
-              <div className="space-y-2 rounded-xl border border-cyan-400/20 p-3">
-                <input
-                  className={inp}
-                  maxLength={40}
-                  placeholder="Nombre del paquete"
-                  value={form.label}
-                  onChange={e => setForm({
-                    ...form, label: e.target.value
-                  })}
-                />
-                <input
-                  className={inp}
-                  type="number"
-                  inputMode="decimal"
-                  min="0.01"
-                  step="0.01"
-                  placeholder="Precio Bs"
-                  value={form.price}
-                  onChange={e => setForm({
-                    ...form, price: e.target.value
-                  })}
-                />
-                <div className="flex gap-2">
-                  <button
-                    className={btn}
-                    disabled={busy}
-                    onClick={() => createPackage(s)}
-                  >
-                    Guardar paquete
-                  </button>
-                  <button
-                    className={btn}
-                    disabled={busy}
-                    onClick={() => setForm(null)}
-                  >
-                    Cancelar
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button
-                className={btn + ' w-full'}
-                disabled={busy}
-                onClick={() => setForm({
-                  sectionId: s.id,
-                  label: '',
-                  price: ''
-                })}
-              >
-                + Agregar paquete a {s.name}
-              </button>
-            )}
+            </div>
           </div>
         );
       })}

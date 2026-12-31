@@ -2,7 +2,7 @@ import { games } from '../../../../data/games.js';
 import { sql } from '../../../../lib/db.js';
 import { thumb } from '../../../../lib/cloudinary.js';
 import { isAdmin } from '../../../../lib/admin.js';
-import { allGames, imageMap, maintenanceMap, hiddenMap, packageMap, applyPackages, noPackages } from '../../../../lib/games-state.js';
+import { allGames, imageMap, maintenanceMap, hiddenMap, packageMap, applyPackages } from '../../../../lib/games-state.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -19,31 +19,41 @@ export async function GET(req) {
     const pm = await packageMap();
     const list = await allGames();
     const im = await imageMap();
-    return json({
-      games: list.map((g) => ({
-        slug: g.slug,
-        name: g.name,
-        kind: g.kind || null,
-        custom: Boolean(g.custom),
-        emoji: g.emoji,
-        image: im.has(g.slug) ? thumb(im.get(g.slug), 200) : null,
-        canToggle: !noPackages(g),
-        maintenance: noPackages(g) ? true : m.has(g.slug) ? m.get(g.slug) : Boolean(g.maintenance),
-        hidden: hm.get(g.slug) === true,
-        state: hm.get(g.slug) === true ? 'oculto' : (noPackages(g) ? true : m.has(g.slug) ? m.get(g.slug) : Boolean(g.maintenance)) ? 'mantenimiento' : 'publicado',
-        packages: applyPackages(g, pm, true).packages.map((p) => ({
+    const providerLinks = await sql()`SELECT package_id FROM co_products`;
+    const providerPackageIds = new Set(providerLinks.map((row) => String(row.package_id)));
+    const catalog = list.map((g) => {
+      const packages = applyPackages(g, pm, true).packages
+        .filter((p) => providerPackageIds.has(String(p.id)))
+        .map((p) => ({
           id: p.id,
           label: p.label,
           baseLabel: p.baseLabel || p.label,
           price: p.price,
           basePrice: p.basePrice,
           custom: Boolean(p.custom),
+          providerLinked: true,
           cost: p.cost,
           active: p.active,
           bonus: p.bonus || '',
-        })),
-      })),
-    });
+        }));
+      const hasProviderPackages = packages.length > 0;
+      const maintenance = !hasProviderPackages ? true : m.has(g.slug) ? m.get(g.slug) : Boolean(g.maintenance);
+      const hidden = hm.get(g.slug) === true;
+      return {
+        slug: g.slug,
+        name: g.name,
+        kind: g.kind || null,
+        custom: Boolean(g.custom),
+        emoji: g.emoji,
+        image: im.has(g.slug) ? thumb(im.get(g.slug), 200) : null,
+        canToggle: hasProviderPackages,
+        maintenance,
+        hidden,
+        state: hidden ? 'oculto' : maintenance ? 'mantenimiento' : 'publicado',
+        packages,
+      };
+    }).filter((g) => g.packages.length > 0);
+    return json({ games: catalog });
   } catch (e) {
     return json({ error: 'db' }, 500);
   }
@@ -57,13 +67,19 @@ export async function PATCH(req) {
   } catch {
     return json({ error: 'json_invalido' }, 400);
   }
-  const game = (await allGames()).find((g) => g.slug === body?.slug);
+  const [all, providerLinks] = await Promise.all([
+    allGames(),
+    sql()`SELECT package_id FROM co_products`,
+  ]);
+  const providerIds = new Set(providerLinks.map((row) => String(row.package_id)));
+  const game = all.find((g) => g.slug === body?.slug && (g.packages || []).some((p) => providerIds.has(String(p.id))));
+  const hasProviderPackages = Boolean(game);
   const STATES = { publicado: [false, false], mantenimiento: [true, false], oculto: [true, true] };
   if (game && body?.state !== undefined) {
     if (typeof body.state !== 'string' || !Object.prototype.hasOwnProperty.call(STATES, body.state)) {
       return json({ error: 'datos_invalidos' }, 400);
     }
-    if (body.state === 'publicado' && noPackages(game)) return json({ error: 'sin_paquetes' }, 400);
+    if (body.state === 'publicado' && !hasProviderPackages) return json({ error: 'sin_paquetes' }, 400);
     const st = STATES[body.state];
     try {
       await sql()`INSERT INTO game_settings (slug, maintenance, hidden, updated_at)
@@ -78,7 +94,7 @@ export async function PATCH(req) {
     }
   }
   if (!game || typeof body?.maintenance !== 'boolean') return json({ error: 'datos_invalidos' }, 400);
-  if (noPackages(game)) return json({ error: 'sin_paquetes' }, 400);
+  if (!hasProviderPackages) return json({ error: 'sin_paquetes' }, 400);
   try {
     await sql()`INSERT INTO game_settings (slug, maintenance, updated_at)
       VALUES (${game.slug}, ${body.maintenance}, now())

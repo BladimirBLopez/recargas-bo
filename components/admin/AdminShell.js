@@ -17,8 +17,8 @@ const NAV = [
   ['/admin/pedidos', 'Pedidos', MdReceiptLong],
   ['/admin/pagos', 'Pagos', MdAccountBalanceWallet],
   ['/admin/juegos', 'Juegos', MdSportsEsports],
-  ['/admin/banners', 'Banners', MdImage],
-  ['/admin/ff-descuento', 'Primera recarga FF', MdCampaign],
+  ['/admin/banners', 'Carrusel', MdImage],
+  ['/admin/ff-descuento', 'Ofertas por ID', MdCampaign],
   ['/admin/reportes', 'Reportes', MdBarChart],
   ['/admin/ajustes', 'Configuración', MdTune],
 ];
@@ -230,7 +230,7 @@ export default function AdminShell({ children }) {
   const active = (href) =>
     href === '/admin'
       ? path === '/admin'
-      : path === href || path.startsWith(href + '/') || (href === '/admin/banners' && path === '/admin/detalle-banners');
+      : path === href || path.startsWith(href + '/');
   const current = NAV.find(([h]) => active(h)) || NAV[0];
   // Lo que necesita una accion del administrador, no los pedidos que aun no se pagan.
   const badge = { '/admin/pedidos': data?.counts?.PAGADO || 0, '/admin/pagos': data?.porRevisar || 0 };

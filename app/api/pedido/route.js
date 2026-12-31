@@ -33,6 +33,8 @@ export async function POST(req) {
   const game = base ? applyPackages(base, await packageMap(), true) : null;
   const pkg = game?.packages.find((p) => p.id === body?.packageId);
   if (!game || !pkg || !pkg.active) return json({ error: 'pack_invalido' }, 400);
+  const providerLink = await sql()`SELECT 1 FROM co_products WHERE package_id = ${pkg.id} LIMIT 1`;
+  if (!providerLink.length) return json({ error: 'pack_invalido' }, 400);
 
   // Protección exclusiva de los siete paquetes EVO.
   if (game.slug === 'free-fire') {

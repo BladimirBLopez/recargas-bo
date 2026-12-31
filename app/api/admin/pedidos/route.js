@@ -192,6 +192,11 @@ export async function PATCH(req) {
           AND ${to}::text IN ('CANCELADO', 'EXPIRADO')
           AND EXISTS (SELECT 1 FROM u)
         RETURNING id
+      ), rf AS (
+        UPDATE rels_order_fulfillments SET status = 'entregado', last_error = NULL,
+          last_checked_at = now(), updated_at = now()
+        WHERE order_id = ${id} AND ${to}::text = 'ENTREGADO' AND EXISTS (SELECT 1 FROM u)
+        RETURNING order_id
       )
       SELECT id, status, paid_at FROM u`;
     }

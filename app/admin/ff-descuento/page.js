@@ -257,42 +257,36 @@ export default function DescuentoFreeFire() {
       <div className="flex items-start gap-3">
       <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-amber-200/15 bg-amber-300/[0.08] text-2xl text-amber-200" aria-hidden="true">◇</div>
       <div>
-        <p className="mb-1 text-[10px] font-extrabold uppercase tracking-[0.22em] text-amber-200/60">Panel de operaciones</p>
+        <p className="mb-1 text-[10px] font-extrabold uppercase tracking-[0.22em] text-amber-200/60">Free Fire · operaciones</p>
         <h1 className="font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-          Descuento Free Fire
+          Ofertas por ID
         </h1>
 
         <p className="text-sm text-white/60">
-          Configura ofertas y precios. Las compras nuevas pasan por el checkout y se envían a Rels tras confirmar el pago; revisa su entrega en Pedidos.
+          Administra catálogo, precio y horario. El pago se confirma en la tienda; por ahora, la compra y entrega en Rels se completan desde Pedidos.
         </p>
 
 
       </div>
       </div>
-      <span className={'inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold ' + (activa ? 'border-emerald-300/20 bg-emerald-300/[0.06] text-emerald-200' : 'border-amber-300/20 bg-amber-300/[0.06] text-amber-200')}>
-        <span className={'h-1.5 w-1.5 rounded-full ' + (activa ? 'bg-emerald-300' : 'bg-amber-300')} />{activa ? 'Tienda activa' : 'Tienda pausada'}
-      </span>
       </div>
       </div>
 
-      {!activa && (
-        <p className="rounded-xl border border-yellow-300/20 bg-yellow-300/5 p-3 text-xs text-yellow-200">
-          Las aprobaciones están bloqueadas mientras
-          la promoción permanezca apagada.
-        </p>
-      )}
+      <FFDiscountConfig />
 
-      {!manualReady && (
-        <p className="rounded-xl border border-yellow-300/20 bg-yellow-300/5 p-3 text-xs text-yellow-200">
-          El flujo de pedidos manuales anterior está desactivado. Las compras nuevas se crean desde el checkout automático.
-        </p>
-      )}
-
-      <section aria-label="Bandeja de solicitudes" className="space-y-3 rounded-2xl border border-white/[0.07] bg-[#0c121c] p-3 sm:p-4">
-        <div className="flex items-center justify-between gap-3 px-1 pt-1">
-          <div><h2 className="font-display text-lg font-extrabold text-white">Solicitudes anteriores</h2><p className="mt-0.5 text-xs text-white/40">Historial del flujo manual anterior; los pedidos nuevos se gestionan desde Pedidos.</p></div>
-          <span className="shrink-0 rounded-full border border-amber-200/10 bg-amber-200/[0.04] px-2.5 py-1 text-xs font-semibold text-amber-100/70">{counts.pendientes ?? 0} pendientes</span>
-        </div>
+      <details className="group overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0b111b]">
+        <summary className="flex min-h-[72px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 transition hover:bg-white/[0.025] sm:px-5 [&::-webkit-details-marker]:hidden">
+          <span className="min-w-0">
+            <span className="block font-display font-bold text-white">Solicitudes anteriores</span>
+            <span className="mt-1 block text-xs text-white/45">Historial del flujo manual; los pedidos nuevos se gestionan desde Pedidos.</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-2">
+            <span className="rounded-full border border-amber-200/10 bg-amber-200/[0.04] px-2.5 py-1 text-xs font-semibold text-amber-100/70">{counts.pendientes ?? 0} pendientes</span>
+            <span className="text-xs font-semibold text-white/45 group-open:hidden">Ver</span>
+            <span className="hidden text-xs font-semibold text-white/45 group-open:inline">Cerrar</span>
+          </span>
+        </summary>
+        <section aria-label="Bandeja de solicitudes" className="space-y-3 border-t border-white/[0.07] p-3 sm:p-4">
         <div className="flex flex-col gap-2 sm:flex-row">
           <label className="relative min-w-0 flex-1">
             <span className="sr-only">Buscar solicitud por ID, nombre o paquete</span>
@@ -497,22 +491,8 @@ export default function DescuentoFreeFire() {
         );
       })}
       </div>
-
-      <details className="group overflow-hidden rounded-2xl border border-white/[0.07] bg-[#0b1018]">
-        <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 transition hover:bg-white/[0.025] sm:px-5 [&::-webkit-details-marker]:hidden">
-          <span className="flex min-w-0 items-center gap-3">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[0.05] text-amber-200" aria-hidden="true">⚙</span>
-            <span className="min-w-0"><span className="block font-bold text-white">Configuración</span><span className="mt-0.5 block truncate text-xs text-white/45">Rels Store · horario y paquetes</span></span>
-          </span>
-          <span className="shrink-0 text-xs font-semibold text-white/45 group-open:hidden">Mostrar</span>
-          <span className="hidden shrink-0 text-xs font-semibold text-white/45 group-open:inline">Ocultar</span>
-        </summary>
-        <div className="border-t border-white/[0.07] p-2 sm:p-3"><FFDiscountConfig /></div>
       </details>
 
-      <p className="text-center text-xs text-white/40">
-        Flujo actual: pago automático y entrega por Rels · Los registros de arriba son solicitudes antiguas.
-      </p>
     </div>
   );
 }

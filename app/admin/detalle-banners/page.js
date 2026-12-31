@@ -1,11 +1,5 @@
-import DetailBannerEditor from '@/components/admin/DetailBannerEditor';
-import CatalogTabs from '@/components/admin/CatalogTabs';
+import { redirect } from 'next/navigation';
 
 export default function DetailBannersPage() {
-  return (
-    <div className="space-y-5">
-      <CatalogTabs />
-      <DetailBannerEditor />
-    </div>
-  );
+  redirect('/admin/juegos');
 }
