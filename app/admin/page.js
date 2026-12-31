@@ -94,7 +94,7 @@ export default function Resumen() {
           <div>
             <h2 className="text-base font-bold text-white">Últimos pedidos</h2>
           </div>
-          <Link href="/admin/pedidos" className="flex items-center gap-1 text-xs font-bold text-yellow-300">
+          <Link href="/admin/pedidos" className="admin-detail-link flex items-center gap-1 text-xs font-bold">
             Ver todos <MdArrowForward />
           </Link>
         </div>
@@ -124,8 +124,8 @@ export default function Resumen() {
       <div className="grid gap-5 lg:grid-cols-2">
         <section className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#142F50] to-[#0A192F] p-5 shadow-xl shadow-black/10 md:p-6">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-white/70">Pendientes más antiguos</h2>
-            <Link href="/admin/pedidos" className="flex items-center gap-1 text-xs font-bold text-yellow-300">
+            <h2 className="text-base font-bold text-white">Pendientes más antiguos</h2>
+            <Link href="/admin/pedidos" className="admin-detail-link flex items-center gap-1 text-xs font-bold">
               Ver todos <MdArrowForward />
             </Link>
           </div>

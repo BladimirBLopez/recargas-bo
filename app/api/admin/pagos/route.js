@@ -62,7 +62,9 @@ export async function POST(req) {
     if (!open) return json({ error: 'ya_resuelto' }, 409);
 
     if (action === 'descartar') {
-      await q`UPDATE pagos_recibidos SET status = 'descartado' WHERE msg_id = ${msgId}`;
+      const changed = await q`UPDATE pagos_recibidos SET status = 'descartado'
+        WHERE msg_id = ${msgId} AND status = ${p.status} RETURNING msg_id`;
+      if (!changed.length) return json({ error: 'ya_resuelto' }, 409);
       return json({ ok: true });
     }
 
@@ -70,29 +72,22 @@ export async function POST(req) {
     if (!/^RB-[A-Z0-9]{7}$/.test(code)) return json({ error: 'datos_invalidos' }, 400);
     const used = await q`SELECT 1 FROM pagos_recibidos WHERE order_code = ${code} AND status = 'confirmado' LIMIT 1`;
     if (used[0]) return json({ error: 'pedido_ya_pagado' }, 409);
-    const upd = await q`UPDATE orders SET status = 'PAGADO', paid_at = now()
-      WHERE code = ${code} AND price = ${p.amount}::numeric AND status IN ('PENDIENTE','EXPIRADO','CANCELADO')
-        AND payment_mode = 'AUTOMATICO'
-      RETURNING id, discount`;
-    if (!upd[0]) return json({ error: 'pedido_no_valido' }, 409);
-    await q`UPDATE pagos_recibidos SET status = 'confirmado', order_code = ${code} WHERE msg_id = ${msgId}`;
+    const upd = await q`
+      WITH payment AS (
+        SELECT msg_id, amount FROM pagos_recibidos
+        WHERE msg_id = ${msgId} AND status = ${p.status} FOR UPDATE
+      ), paid AS (
+        UPDATE orders o SET status = 'PAGADO', paid_at = now()
+        FROM payment p WHERE o.code = ${code} AND o.price = p.amount
+          AND o.status IN ('PENDIENTE','EXPIRADO','CANCELADO') AND o.payment_mode = 'AUTOMATICO'
+        RETURNING o.code
+      )
+      UPDATE pagos_recibidos SET status = 'confirmado', order_code = paid.code
+      FROM paid WHERE msg_id = ${msgId} RETURNING msg_id`;
+    if (!upd.length) return json({ error: 'pedido_no_valido' }, 409);
     try {
-      if (upd[0].discount === true) {
-        const { purchaseDiscountOrder } = await import('../../../../lib/rels.js');
-        const delivery = await purchaseDiscountOrder(code);
-        if (!delivery.ok && delivery.aviso) {
-          const token = process.env.TELEGRAM_BOT_TOKEN;
-          const chat = process.env.TELEGRAM_CHAT_ID;
-          if (token && chat) await fetch('https://api.telegram.org/bot' + token + '/sendMessage', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ chat_id: chat, text: delivery.aviso, disable_web_page_preview: true }),
-          });
-        }
-      } else {
-        const { entregar } = await import('../../../../lib/centralone.js');
-        await entregar(code);
-      }
+      const { entregar } = await import('../../../../lib/centralone.js');
+      await entregar(code);
     } catch (e) { console.error('admin fulfillment error', e?.code || ''); }
     return json({ ok: true });
   } catch (e) {

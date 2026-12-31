@@ -1,3 +1,4 @@
+import { ffDiscountOpen } from '../../../../lib/ff-discount-hours.js';
 import crypto from 'node:crypto';
 import { sql } from '../../../../lib/db.js';
 import { limited } from '../../../../lib/ratelimit.js';
@@ -110,36 +111,13 @@ export async function POST(req) {
           )
         )`;
 
-    const used = await q`
-      SELECT 1 FROM orders
-      WHERE game_slug = 'free-fire'
-        AND player_id = ${playerId}
-        AND discount = true
-        AND (
-          package_id = ${priceId}
-          OR package_id =
-            ${pack.base_package_id}
-        )
-        AND status IN (
-          'PENDIENTE',
-          'PAGADO',
-          'ENTREGADO'
-        )
-      LIMIT 1`;
-
-    if (used.length) {
-      return json({
-        error: 'beneficio_no_disponible',
-      }, 409);
-    }
-
-    // Solo primera compra y una sola solicitud activa por ID.
+    // Evitar duplicar el mismo beneficio; una recarga normal no consume ofertas.
     const previa = await q`
       SELECT 1 WHERE EXISTS (
         SELECT 1 FROM orders pc
         WHERE pc.game_slug = 'free-fire' AND pc.player_id = ${playerId}
-          AND (pc.status IN ('PAGADO', 'ENTREGADO')
-            OR (pc.status = 'PENDIENTE' AND pc.discount = true))
+          AND pc.discount IS TRUE AND pc.package_id IN (${priceId}, ${pack.base_package_id})
+              AND pc.status IN ('PENDIENTE', 'PAGADO', 'ENTREGADO')
       )`;
 
     if (previa.length) {
@@ -208,17 +186,7 @@ export async function POST(req) {
 
     const solicitud = rows[0];
 
-    const hora = Number(
-      new Intl.DateTimeFormat('en-GB', {
-        timeZone: cfg.timezone,
-        hour: '2-digit',
-        hourCycle: 'h23',
-      }).format(new Date())
-    );
-
-    const fueraHorario =
-      hora < cfg.open_hour ||
-      hora >= cfg.close_hour;
+    const fueraHorario = !ffDiscountOpen(cfg);
 
     const aviso = [
       '🎁 Solicitud Free Fire #' + solicitud.id,

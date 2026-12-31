@@ -139,12 +139,13 @@ export async function PATCH(req) {
         WHERE o.id = ${body.id} LIMIT 1`;
       const order = rows[0];
       if (!order) return json({ error: 'no_existe' }, 404);
-      if (order.status !== 'PAGADO' || order.discount !== true || !['error', 'incierto', 'enviando'].includes(order.rels_status)) {
+      if (order.status !== 'PAGADO' || order.discount !== true || order.rels_status !== 'error') {
         return json({ error: 'pedido_no_reintentable' }, 409);
       }
-      const { purchaseDiscountOrder } = await import('../../../../lib/rels.js');
-      const result = await purchaseDiscountOrder(order.code);
-      return json({ ok: result.ok, status: result.status || null, error: result.reason || null }, result.ok ? 200 : 502);
+      const { entregar } = await import('../../../../lib/centralone.js');
+      const result = await entregar(order.code);
+      if (result.reason !== 'entrega_manual') return json({ error: 'cambio_concurrente' }, 409);
+      return json({ ok: true, status: 'manual_pending' });
     } catch (e) {
       console.error('admin rels retry error', e?.code || '');
       return json({ error: 'servidor' }, 500);
@@ -203,13 +204,8 @@ export async function PATCH(req) {
     if (!upd[0]) return json({ error: 'cambio_concurrente' }, 409);
     if (to === 'PAGADO') {
       try {
-        if (cur[0].discount === true) {
-          const { purchaseDiscountOrder } = await import('../../../../lib/rels.js');
-          await purchaseDiscountOrder(cur[0].code);
-        } else {
-          const { entregar } = await import('../../../../lib/centralone.js');
-          await entregar(cur[0].code);
-        }
+        const { entregar } = await import('../../../../lib/centralone.js');
+        await entregar(cur[0].code);
       } catch (e) { console.error('admin fulfillment error', e?.code || ''); }
     }
     return json({ ok: true, order: upd[0] });

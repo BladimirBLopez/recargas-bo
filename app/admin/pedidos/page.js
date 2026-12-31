@@ -105,7 +105,7 @@ export default function Pedidos() {
   }
 
   async function retryRels(o) {
-    if (!window.confirm('Reintentar el pedido ' + o.code + ' en Rels Store? Se usara la misma referencia idempotente.')) return;
+    if (!window.confirm('Pasar el pedido ' + o.code + ' a entrega manual?')) return;
     setErr('');
     setBusy(o.id);
     try {
@@ -429,14 +429,14 @@ export default function Pedidos() {
                     {o.paid_at && <div>Pagado: {fmt(o.paid_at)}</div>}
                   </div>
 
-                  {o.discount === true && problema && !['devuelto', 'entregado'].includes(String(o.rels_status || '')) && (
+                  {o.discount === true && o.status === 'PAGADO' && o.rels_status === 'error' && (
                     <button
                       type="button"
                       disabled={working}
                       onClick={() => retryRels(o)}
                       className="rounded-lg border border-red-300/25 bg-red-300/[0.06] px-3 py-2 text-xs font-bold text-red-200 transition hover:bg-red-300/[0.12] disabled:opacity-50"
                     >
-                      {working ? 'Consultando...' : 'Reintentar entrega Rels'}
+                      {working ? 'Consultando...' : 'Pasar a entrega manual'}
                     </button>
                   )}
 

@@ -1,3 +1,4 @@
+import { lookupAccountOffers, diamondOfferKey } from '../../../../lib/rels.js';
 import { sql } from '../../../../lib/db.js';
 import { limited } from '../../../../lib/ratelimit.js';
 import { isAdmin } from '../../../../lib/admin.js';
@@ -90,26 +91,10 @@ export async function POST(req) {
               )
           )
           AND NOT EXISTS (
-            SELECT 1
-            FROM orders o
-            WHERE o.game_slug = 'free-fire'
-              AND o.player_id = ${playerId}
-              AND o.discount = true
-              AND (
-                o.package_id = p.id
-                OR o.package_id = p.base_package_id
-              )
-              AND o.status IN (
-                'PENDIENTE',
-                'PAGADO',
-                'ENTREGADO'
-              )
-          )
-          AND NOT EXISTS (
             SELECT 1 FROM orders pc
             WHERE pc.game_slug = 'free-fire' AND pc.player_id = ${playerId}
-              AND (pc.status IN ('PAGADO', 'ENTREGADO')
-                OR (pc.status = 'PENDIENTE' AND pc.discount = true))
+              AND pc.discount IS TRUE AND pc.package_id IN (p.id, p.base_package_id)
+              AND pc.status IN ('PENDIENTE', 'PAGADO', 'ENTREGADO')
           )
         ) AS eligible
       FROM ff_discount_prices p
@@ -119,6 +104,7 @@ export async function POST(req) {
         AND p.price = round(p.price, 2)
       ORDER BY p.sort, p.id`;
 
+    const lookup = preview ? { source: 'manual' } : await lookupAccountOffers(playerId);
     let baseOf = new Map();
     try {
       const ff = (await allGames()).find((g) => g.slug === 'free-fire');
@@ -132,13 +118,15 @@ export async function POST(req) {
 
     return json({
       enabled: true,
+      source: lookup.source,
+      accountOfferCount: lookup.keys?.size ?? null,
       ...(preview ? { preview: true } : {}),
-      packages: rows.map((p) => ({
+      packages: rows.filter(p => lookup.source !== 'provider' || lookup.keys.has(diamondOfferKey(p.label))).map((p) => ({
         id: p.id,
         label: p.label,
         price: Number(p.price),
         basePrice: baseOf.get(p.base_package_id) ?? null,
-        eligible: preview ? false : p.eligible === true,
+        eligible: preview || lookup.source === 'invalid' ? false : p.eligible === true,
       })),
     });
 

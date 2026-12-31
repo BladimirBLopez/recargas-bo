@@ -26,12 +26,14 @@ export async function POST(req) {
   try {
     const q = sql();
     const [s] = await q`
-      SELECT r.status, r.order_id, r.player_id, r.discount_price_id,
+      SELECT r.status, r.order_id, o.status AS order_status,
              (r.order_id IS NULL AND r.expires_at <= now()) AS vencida
-      FROM ff_discount_requests r
+      FROM ff_discount_requests r LEFT JOIN orders o ON o.id = r.order_id
       WHERE r.id = ${id}::bigint AND r.tracking_token_hash = ${hash}`;
     if (!s) return json({ error: 'no_encontrada' }, 404);
 
+    const final = { PAGADO: 'pagado', ENTREGADO: 'entregado', CANCELADO: 'cancelado', EXPIRADO: 'vencida' }[s.order_status];
+    if (final) return json({ ok: true, estado: final });
     const estado = s.vencida ? 'vencida' : s.status;
     if (body?.accion !== 'pagar') return json({ ok: true, estado });
     if (estado !== 'aprobado') return json({ error: 'no_aprobada' }, 409);
@@ -51,8 +53,8 @@ export async function POST(req) {
             AND NOT EXISTS (
               SELECT 1 FROM orders pc
               WHERE pc.game_slug = 'free-fire' AND pc.player_id = r.player_id
-                AND (pc.status IN ('PAGADO', 'ENTREGADO')
-                  OR (pc.status = 'PENDIENTE' AND pc.discount = true))
+                AND pc.discount IS TRUE AND pc.package_id IN (p.id, p.base_package_id)
+              AND pc.status IN ('PENDIENTE', 'PAGADO', 'ENTREGADO')
             )
           FOR UPDATE OF r
         ), creado AS (

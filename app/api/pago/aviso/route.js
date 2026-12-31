@@ -1,3 +1,4 @@
+import { sendTelegram as telegram } from '../../../../lib/telegram.js';
 import crypto from 'crypto';
 import { sql } from '../../../../lib/db.js';
 import { limited } from '../../../../lib/ratelimit.js';
@@ -15,21 +16,6 @@ function okSecret(got) {
   const a = Buffer.from(String(got || ''));
   const b = Buffer.from(real);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
-}
-
-async function telegram(text) {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  const chat = process.env.TELEGRAM_CHAT_ID;
-  if (!token || !chat) return;
-  try {
-    await fetch('https://api.telegram.org/bot' + token + '/sendMessage', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chat, text, disable_web_page_preview: true }),
-    });
-  } catch (e) {
-    console.error('telegram fetch error');
-  }
 }
 
 export async function POST(req) {

@@ -14,7 +14,7 @@ const gema = (n) => `/games/gem-${n >= 6160 ? 6 : n >= 2398 ? 5 : n >= 572 ? 3 :
 
 const ERRORES = {
   solicitud_existente: 'Este ID ya tiene una consulta en curso.',
-  beneficio_no_disponible: 'La oferta es solo para la primera compra de este ID.',
+  beneficio_no_disponible: 'No se puede iniciar otro pedido con ese paquete.',
   promocion_inactiva: 'La promoción no está disponible ahora.',
   paquete_no_disponible: 'Ese paquete ya no está disponible.',
   limite: 'Demasiados intentos. Espera unos minutos.',
@@ -75,7 +75,11 @@ export default function OfertasFF({ catalogo = [] }) {
       }
       try {
         const r = await post('/api/ff-descuento/disponibilidad', { playerId: id });
-        if (activo && r.ok) setDisp(r.data);
+        if (activo && r.ok) {
+          setDisp(r.data);
+          if (r.data.source === 'invalid') setVerif({ state: 'invalid' });
+          if (r.data.source === 'provider') setVerif(v => v?.state === 'invalid' ? { state: 'unknown' } : v);
+        }
         else if (activo) setMessage('No pudimos consultar las ofertas. Vuelve a intentarlo.');
       } catch {
         if (activo) setMessage('Sin conexión. Revisa tu internet.');
@@ -94,7 +98,7 @@ export default function OfertasFF({ catalogo = [] }) {
         if (!activo) return;
         if (r.ok) {
           setEstado(r.data.estado);
-          if (r.data.estado !== 'pendiente') return;
+          if (!['pendiente', 'aprobado', 'pagado'].includes(r.data.estado)) return;
         } else if (r.status === 404) return olvidar();
       } catch {}
       if (activo) timer = setTimeout(revisar, 10000);
@@ -108,7 +112,7 @@ export default function OfertasFF({ catalogo = [] }) {
     setSolicitud(null); setEstado(''); setSelected('');
   }
 
-  const verificado = verif?.state === 'ok' || verif?.state === 'unknown';
+  const verificado = disp?.source === 'provider' || verif?.state === 'ok' || verif?.state === 'unknown';
   const elegible = (pid) => verificado && disp?.packages?.some((p) => p.id === pid && p.eligible);
   const sinOfertas = disp && !solicitud && !disp.packages?.some((p) => p.eligible);
   const elegido = catalogo.find((p) => p.id === selected);
@@ -119,6 +123,7 @@ export default function OfertasFF({ catalogo = [] }) {
       if (estado === 'aprobado') {
         const r = await post('/api/ff-descuento/estado', { ...solicitud, accion: 'pagar' });
         if (r.ok && r.data.order) setOrder(r.data.order);
+        else if (r.ok && r.data.estado) setEstado(r.data.estado);
         else setMessage(ERRORES[r.data.error] || 'No se pudo preparar el pedido.');
       } else {
         const r = await post('/api/ff-descuento/solicitar', { playerId: id, nickname: verif?.nickname || '', discountPriceId: selected });
@@ -141,6 +146,9 @@ export default function OfertasFF({ catalogo = [] }) {
     pendiente: '⏳ Estamos revisando tu cuenta. Puedes volver más tarde.',
     aprobado: '✅ Tu cuenta tiene la oferta. Ya puedes pagar.',
     rechazado: 'Tu cuenta no tiene esa oferta ahora. No se cobró nada.',
+    pagado: 'Pago recibido. Tu recarga espera entrega.',
+    entregado: 'Tu recarga fue entregada.',
+    cancelado: 'El pedido fue cancelado.',
     vencida: 'La consulta venció.',
   };
 
@@ -148,11 +156,12 @@ export default function OfertasFF({ catalogo = [] }) {
     <div className="space-y-4">
       <Link href="/" className="inline-block rounded-xl border border-white/15 px-4 py-2 text-sm font-semibold text-white hover:border-yellow-300">Volver al inicio</Link>
 
-      <header className="relative overflow-hidden rounded-3xl border border-yellow-300/30 bg-gradient-to-br from-[#3a1406] via-[#1a1020] to-[#0c1424] p-5 sm:p-8">
-        <img src="/games/gem-6.png" alt="" className="pointer-events-none absolute -right-6 -top-4 h-40 w-40 rotate-12 opacity-80 sm:h-52 sm:w-52" />
-        <div className="relative max-w-[70%]">
-          <h1 className="font-display text-3xl font-extrabold uppercase italic leading-none text-white sm:text-4xl">Ofertas Free Fire por ID</h1>
-          <p className="mt-3 text-sm text-white/75">Diamantes con bono en tu primera compra. Las ofertas cambian según cada cuenta, por eso revisamos la tuya antes de cobrarte.</p>
+      <header className="relative isolate overflow-hidden rounded-3xl border border-cyan-300/20 bg-[#0b1628] p-6 sm:p-10">
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_88%_60%,#155e75_0%,transparent_52%)]" />
+        <img src="/games/gem-6.png" alt="" className="pointer-events-none absolute right-0 top-1/2 -z-10 w-[32%] max-w-64 -translate-y-1/2 object-contain drop-shadow-2xl" />
+        <div className="max-w-[72%]">
+          <h1 className="font-display text-3xl font-extrabold uppercase italic leading-none tracking-tight text-white sm:text-5xl">Ofertas Free Fire <span className="block text-cyan-300">por ID</span></h1>
+          <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-200">Consulta los bonos disponibles para tu cuenta. Revisamos la oferta de tu cuenta antes de cobrarte.</p>
         </div>
       </header>
 
@@ -197,10 +206,11 @@ export default function OfertasFF({ catalogo = [] }) {
 
           <section className={caja}>
             <Paso n="2" title="Elige tu oferta" sub={verificado ? 'Toca el paquete que quieres.' : 'Ingresa tu ID para poder elegir.'} />
-            {sinOfertas && <p className="mb-3 rounded-xl border border-amber-300/30 bg-amber-300/10 p-3 text-sm text-amber-100">{disp.enabled ? 'Este ID no tiene ofertas de primera compra disponibles.' : 'La promoción no está disponible ahora.'}</p>}
+            {disp?.source === 'manual' && !solicitud && <p role="status" className="mb-3 text-sm text-amber-200">No pudimos verificar los bonos en línea. Elige un paquete para pedir una revisión manual antes de pagar.</p>}
+            {sinOfertas && disp.source !== 'invalid' && <p className="mb-3 rounded-xl border border-amber-300/30 bg-amber-300/10 p-3 text-sm text-amber-100">{!disp.enabled ? 'La promoción no está disponible ahora.' : disp.source === 'provider' && disp.accountOfferCount === 0 ? 'El proveedor no tiene ofertas para este ID en este momento.' : 'No hay paquetes disponibles para solicitar en esta tienda.'}</p>}
             {!catalogo.length && <p className="text-sm text-white/60">No hay ofertas activas por ahora.</p>}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {catalogo.map((p) => {
+              {(disp?.source === 'provider' ? disp.packages : catalogo).map((p) => {
                 const { base, bono } = partes(p.label);
                 const on = selected === p.id;
                 const antes = disp?.packages?.find((x) => x.id === p.id)?.basePrice;
@@ -216,7 +226,7 @@ export default function OfertasFF({ catalogo = [] }) {
                   >
                     <img src={gema(base)} alt="" className="h-20 w-20 object-contain drop-shadow-[0_0_14px_rgba(56,189,248,0.5)]" />
                     <span className="mt-2 font-display text-2xl font-extrabold italic leading-none text-white">{base}</span>
-                    <span className="text-xs font-bold text-emerald-300">+ {bono} de bono</span>
+                    {bono > 0 && <span className="mt-1 rounded-full bg-emerald-400/10 px-2 py-0.5 text-xs font-bold text-emerald-300">+ {bono} de bono</span>}
                     <span className="mt-2 font-display text-lg font-extrabold text-amber-300">{bs(p.price)}</span>
                     {antes > p.price && <s className="text-xs text-white/40">{bs(antes)}</s>}
                   </button>
@@ -239,16 +249,19 @@ export default function OfertasFF({ catalogo = [] }) {
             <div className="flex justify-between gap-3"><dt className="text-white/60">Entrega</dt><dd className="font-semibold text-amber-200">Manual</dd></div>
             <div className="flex justify-between gap-3"><dt className="text-white/60">Total</dt><dd className="font-display text-xl font-extrabold text-amber-300">{elegido ? bs(elegido.price) : '—'}</dd></div>
           </dl>
-          {solicitud && <p role="status" className="mb-3 text-sm text-white">{AVISO[estado] || 'Cargando tu consulta...'}</p>}
-          {estado === 'rechazado' || estado === 'vencida' ? (
+          {solicitud && <p role="status" className={'mb-3 rounded-xl border-l-4 px-4 py-3 text-sm font-semibold ' + (
+            ['pagado', 'entregado', 'aprobado'].includes(estado)
+              ? 'border-emerald-400 bg-emerald-400/10 text-emerald-100'
+              : 'border-amber-400 bg-amber-400/10 text-amber-100'
+          )}>{AVISO[estado] || 'Cargando tu consulta...'}</p>}
+          {['rechazado', 'vencida', 'cancelado'].includes(estado) ? (
             <button type="button" className={boton} onClick={olvidar}>Elegir otra oferta</button>
-          ) : (
+          ) : !['pagado', 'entregado'].includes(estado) && (
             <button type="button" className={boton} disabled={busy || (solicitud ? estado !== 'aprobado' : !elegible(selected))} onClick={enviar}>
               {estado === 'aprobado' ? 'Continuar al pago' : busy ? 'Enviando...' : 'Consultar disponibilidad'}
             </button>
           )}
           {message && <p role="status" className="mt-3 text-sm text-amber-100">{message}</p>}
-          <p className="mt-3 text-xs text-white/50">No pagas nada hasta que confirmemos que tu cuenta tiene la oferta.</p>
         </aside>
       </div>
     </div>

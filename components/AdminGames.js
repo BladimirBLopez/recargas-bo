@@ -164,11 +164,11 @@ function PackageRow({ p, onChanged, onError }) {
   const inp = 'mt-1 w-full rounded-xl border border-white/15 bg-[#081A2F]/80 px-3 py-2.5 text-sm font-semibold text-white outline-none focus:border-cyan-400/60';
 
   return (
-    <article className={'group rounded-xl border p-3 transition-colors ' + (active ? 'border-white/[.07] bg-[#102B49]/65 hover:border-cyan-400/30 hover:bg-[#102B49]' : 'border-amber-400/20 bg-[#102B49]/50 hover:border-cyan-400/30')}>
+    <article className="catalog-package rounded-xl border p-2">
       <div className="flex items-center gap-3">
-        <button type="button" aria-haspopup="dialog" aria-label={'Editar ' + p.label} onClick={() => { setEditTab('precio'); setEditing(true); }} className="flex min-h-12 min-w-0 flex-1 items-center justify-between gap-3 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-cyan-300">
+        <button type="button" aria-haspopup="dialog" aria-label={'Editar ' + p.label} onClick={() => { setEditTab('precio'); setEditing(true); }} className="catalog-edit flex min-h-12 min-w-0 flex-1 px-2 items-center justify-between gap-3 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-cyan-300">
           <span className="min-w-0 flex-1"><span className="block truncate text-sm font-extrabold text-white">{p.label}</span><span className="mt-0.5 block truncate text-[11px] text-slate-400">{p.providerLinked ? 'Vinculado al proveedor' : p.custom ? 'Paquete propio' : 'Paquete del catálogo'}{renamedBase && ' · Original: ' + p.baseLabel}</span></span>
-          <span className="flex shrink-0 items-center gap-1.5"><span className="text-right"><span className="block text-[9px] font-bold uppercase tracking-wide text-slate-500">Precio venta</span><span className="block text-sm font-extrabold text-white">Bs {price}</span></span><MdChevronRight className="text-lg text-slate-500 transition group-hover:translate-x-0.5 group-hover:text-cyan-300" /></span>
+          <span className="flex shrink-0 items-center gap-1.5"><span className="text-right"><span className="block text-[9px] font-bold uppercase tracking-wide text-slate-500">Precio venta</span><span className="block text-sm font-extrabold text-white">Bs {price}</span></span><MdChevronRight className="catalog-arrow text-xl" /></span>
         </button>
         <button type="button" role="switch" aria-checked={active} aria-label={(active ? 'Ocultar ' : 'Activar ') + p.label} disabled={busy} onClick={() => send({ active: !active })} className={'relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ' + (active ? 'bg-emerald-500' : 'bg-slate-600')}><span className={'absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition-transform ' + (active ? 'translate-x-5' : '')} /></button>
       </div>
@@ -288,18 +288,18 @@ export default function AdminGames() {
   });
 
   return (
-    <div className="space-y-5">
+    <div className="admin-catalog space-y-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-bold uppercase tracking-[.18em] text-cyan-300">Catálogo</p>
           <h2 className="mt-1 text-2xl font-black tracking-tight text-white">Juegos y servicios</h2>
           <p className="mt-1 text-sm text-slate-400">Gestiona visibilidad, precios e imágenes desde una sola ficha.</p>
         </div>
-        <span className="inline-flex min-h-10 items-center gap-2 self-start rounded-xl border border-cyan-400/15 bg-cyan-400/[.04] px-3 py-2 text-xs font-semibold text-cyan-100 sm:self-auto"><MdInventory2 className="text-base" /> Catálogo del proveedor</span>
+        <span className="inline-flex items-center gap-2 self-start text-xs font-semibold text-slate-400 sm:self-auto"><MdInventory2 className="text-base" /> Catálogo del proveedor</span>
       </div>
       <div className="grid grid-cols-3 gap-2 sm:max-w-xl">
         {[[publicados, 'Publicados', 'text-emerald-300'], [pausados, 'Pausados', 'text-amber-300'], [ocultos, 'Ocultos', 'text-slate-300']].map(([n, label, tone]) => (
-          <div key={label} className="rounded-2xl border border-white/[.07] bg-[#0C1D32] px-3 py-3 sm:px-4">
+          <div key={label} className="catalog-metric rounded-xl border px-3 py-3 sm:px-4">
             <div className={'text-xl font-black ' + tone}>{n}</div>
             <div className="mt-0.5 text-[11px] font-semibold text-slate-400">{label}</div>
           </div>
@@ -324,7 +324,7 @@ export default function AdminGames() {
           const providerGame = { ...g, packages: providerPackages };
           const isOpen = open === g.slug;
           return (
-            <div key={g.slug} className="rounded-2xl border border-cyan-400/15 bg-gradient-to-br from-[#122B49] to-[#09192E] p-4 shadow-lg shadow-black/15 transition-colors hover:border-cyan-400/30">
+            <div key={g.slug} className="catalog-card rounded-2xl border p-4 sm:p-5">
               <div className="flex items-center gap-3">
                 {g.image ? (
                   <img src={g.image} alt="" className="h-14 w-11 shrink-0 rounded-xl border border-white/10 object-cover" />
@@ -336,7 +336,7 @@ export default function AdminGames() {
                   <div className="mt-1 text-xs text-slate-400">{providerPackages.length} {providerPackages.length === 1 ? 'paquete' : 'paquetes del proveedor'}</div>
                 </div>
               </div>
-                            <label className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-white/[.06] bg-[#09192B]/70 px-3 py-2">
+                            <label className="catalog-state mt-4 flex items-center justify-between gap-3 border-t py-3">
                 <span className="text-xs font-semibold text-slate-400">Estado de venta</span>
                 <select
                   aria-label={'Estado de ' + g.name}
@@ -362,9 +362,9 @@ export default function AdminGames() {
                     setSection('paquetes');
                     setPnote(null);
                   }}
-                  className="min-h-[44px] flex-1 rounded-xl border border-cyan-400/30 bg-[#163554]/70 px-3 text-sm font-bold text-cyan-100"
+                  className="catalog-action inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold"
                 >
-                  Configurar juego
+                  Configurar juego <MdChevronRight aria-hidden="true" className="text-lg" />
                 </button>
               </div>
 
@@ -392,9 +392,10 @@ export default function AdminGames() {
                       <button
                         key={id}
                         type="button"
+                        aria-pressed={section === id}
                         onClick={() => setSection(id)}
                         className={
-                          'flex flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-3 text-xs font-bold ' +
+                          'catalog-tab flex items-center justify-center gap-2 rounded-xl border px-2 py-3 text-xs font-bold ' +
                           (section === id
                             ? 'border-cyan-400/50 bg-cyan-400/15 text-cyan-200'
                             : 'border-white/10 bg-[#102B49] text-slate-400')
