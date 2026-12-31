@@ -50,6 +50,10 @@ export default function Header() {
           <img src="/logo-header.png" alt={SITE_NAME} height="48" className="h-12 w-auto shrink-0" />
         </Link>
 
+        <Link href="/historial" className="hidden md:block px-3 text-sm font-semibold text-white/70 hover:text-white">
+          Historial
+        </Link>
+
         <button
           onClick={toggle}
           aria-label="Buscar"

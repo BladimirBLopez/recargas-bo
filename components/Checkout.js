@@ -288,7 +288,7 @@ export default function Checkout({ game }) {
   }
 
   return (
-    <div className="space-y-8 pb-32">
+    <div className="space-y-8">
       <Step
         n="1"
         title={needsZone ? 'ID de usuario y Zona' : game.idLabel}
@@ -333,7 +333,7 @@ export default function Checkout({ game }) {
             <p className="text-sm text-red-400">El ID debe tener solo números (5 a 12 dígitos) y la Zona hasta 5 dígitos.</p>
           )}
           {!hasVerif && !isPubg && !isMagic && idReady && !showCard && (
-            <div className="rounded-2xl border border-l-4 border-white/15 border-l-yellow-300 bg-black p-4 text-sm">
+            <div className="rounded-2xl border border-l-4 border-white/15 border-l-yellow-300 bg-zinc-950 p-4 text-sm">
               <p className="text-white/50">Se recargará a:</p>
               <p className="mt-1 font-bold text-white">
                 {game.name} · {needsZone ? `ID ${id} · Zona ${zoneT}` : `${game.idLabel}: ${id}`}
@@ -345,7 +345,7 @@ export default function Checkout({ game }) {
           )}
           {hasVerif && verif?.state === 'loading' && <p className="text-sm text-white/60">{isRbx ? 'Verificando usuario...' : 'Verificando ID...'}</p>}
           {showCard && (
-            <div className="rounded-3xl border border-white/15 bg-black p-5">
+            <div className="rounded-3xl border border-white/15 bg-zinc-950 p-5">
               <div className="flex items-center gap-4">
                 <div
                   className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br ${game.color} text-3xl`}
@@ -741,7 +741,7 @@ export default function Checkout({ game }) {
           <button
             disabled={!ready || creating}
             onClick={createOrder}
-            className={`group relative flex items-center gap-1 overflow-hidden rounded-xl px-5 py-3 font-display text-lg font-extrabold uppercase ${
+            className={`group relative flex shrink-0 whitespace-nowrap items-center gap-1 overflow-hidden rounded-xl px-5 py-3 font-display text-lg font-extrabold uppercase ${
               ready ? 'bg-gradient-to-r from-yellow-300 to-orange-400 text-black shadow-[0_6px_20px_-6px_rgb(var(--accent)/0.8)] active:scale-95' : 'bg-white/10 text-white/40'
             }`}
           >

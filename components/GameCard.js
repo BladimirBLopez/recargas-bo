@@ -40,7 +40,7 @@ export default function GameCard({ game, big = false }) {
           Mantenimiento
         </span>
       )}
-      <div className="absolute inset-x-0 bottom-0 px-3 pb-2.5">
+      <div className="absolute inset-x-0 bottom-0 px-1.5 pb-2.5 sm:px-3">
         <div
           className={`gc-name font-display font-bold uppercase italic leading-tight drop-shadow ${big ? 'text-xl' : 'text-sm'} ${
             off ? 'text-white/60' : ''
@@ -51,7 +51,7 @@ export default function GameCard({ game, big = false }) {
         {from !== null && !off ? (
           <div className="mt-1.5 flex items-center gap-1.5">
             
-            <span className="rounded-md bg-gradient-to-r from-yellow-300 to-orange-400 px-1.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wide text-black shadow-[0_0_14px_-3px_rgb(var(--accent)/0.8)]">Desde Bs {from}</span>
+            <span className="rounded-md bg-gradient-to-r from-yellow-300 to-orange-400 whitespace-nowrap px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase sm:text-[11px] sm:tracking-wide text-black shadow-[0_0_14px_-3px_rgb(var(--accent)/0.8)]">Desde Bs {from}</span>
           </div>
         ) : (
           <div className="mt-1.5 h-1 w-1/4 rounded-full bg-yellow-300 transition-all duration-300 group-hover:w-1/2" />

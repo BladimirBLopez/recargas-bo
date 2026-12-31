@@ -20,6 +20,11 @@
     0 10px 30px rgba(0,0,0,.12);
 }
 
+:global(html[data-theme='light']) .wrap {
+  background: #fff;
+  border-color: rgba(0,0,0,.1);
+}
+
 /* PESTAÑAS */
 .tabs {
   display: grid !important;
@@ -86,7 +91,7 @@
   width: 100%;
   min-width: 0;
   overflow: hidden;
-  font-size: clamp(10px, 2.8vw, 15px);
+  font-size: clamp(14px, 4vw, 17px);
   font-weight: 900;
   line-height: 1.15;
   letter-spacing: -0.025em;
@@ -246,7 +251,12 @@
   letter-spacing: 0;
   text-transform: none;
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 400px) {
+  .artCardContent { padding-right: 22%; }
+  .artCardTitle { font-size: 12px; }
 }
 
 .artCardPrice {
@@ -328,7 +338,7 @@
   }
 
   .packageTitle {
-    font-size: clamp(10px, 3.2vw, 12px);
+    font-size: 13px;
   }
 
   .numericTitle,
