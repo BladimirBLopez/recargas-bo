@@ -20,7 +20,7 @@ export async function POST(req) {
   const pedido = body?.pedido || body?.data?.pedido || body?.data || {};
   const reference = String(pedido?.referencia || '').trim();
   const state = String(pedido?.estado || '').toLowerCase();
-  if (!reference || !['pedido.entregado', 'pedido.devuelto', 'pedido.correo_lleno'].includes(event)) {
+  if (!reference || !['pedido.entregado', 'pedido.devuelto'].includes(event)) {
     return json({ ok: true, ignored: true });
   }
   const status = event === 'pedido.entregado' ? 'entregado' : 'devuelto';

@@ -341,7 +341,7 @@ export default function FFDiscountOffer({
         </div>
         <dl className="space-y-3 border-b border-white/10 py-4 text-sm">
           <div className="flex items-start justify-between gap-4"><dt className="text-white/50">ID del jugador</dt><dd className="max-w-[60%] break-all text-right font-semibold text-white">{playerId || 'Sin verificar'}</dd></div>
-          <div className="flex items-start justify-between gap-4"><dt className="text-white/50">Entrega</dt><dd className="text-right font-semibold text-amber-200">Automatica tras confirmar el pago</dd></div>
+          <div className="flex items-start justify-between gap-4"><dt className="text-white/50">Entrega</dt><dd className="text-right font-semibold text-amber-200">Manual, tras confirmar el pago</dd></div>
         </dl>
         <div className="flex items-center justify-between gap-4 py-4">
           <span className="font-bold text-white">Total</span>
@@ -357,7 +357,7 @@ export default function FFDiscountOffer({
           {!busy && <span aria-hidden="true">→</span>}
         </button>
         {message && offers && <p role="status" aria-live="polite" className="mt-3 rounded-xl border border-white/10 bg-white/[0.04] p-3 text-sm leading-5 text-white/75">{message}</p>}
-        <p className="mt-3 text-xs leading-5 text-white/40">Paga el precio mostrado. Cuando se confirme el pago, Rels procesara la entrega automaticamente.</p>
+        <p className="mt-3 text-xs leading-5 text-white/40">Paga el precio mostrado. Cuando se confirme el pago, entregaremos tu oferta.</p>
       </aside>
     </section>
   );

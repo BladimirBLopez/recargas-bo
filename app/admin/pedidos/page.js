@@ -129,7 +129,7 @@ export default function Pedidos() {
 
   async function change(o, next) {
     if (next === 'CANCELADO' && !window.confirm('Cancelar el pedido ' + o.code + '?')) return;
-    if (next === 'ENTREGADO' && o.discount === true && o.rels_status !== 'entregado' && !window.confirm('Rels Store no confirma la entrega de ' + o.code + '. Ya lo entregaste manualmente?')) return;
+    if (next === 'ENTREGADO' && o.discount === true && !window.confirm('Ya entregaste la oferta del pedido ' + o.code + '?')) return;
     if (next === 'ENTREGADO' && o.discount !== true && /^(error|incierto)/.test(String(o.co_status || '')) && !window.confirm('CentralOne no confirma la entrega de ' + o.code + '. Ya lo entregaste manualmente?')) return;
     setErr('');
     setBusy(o.id);
@@ -181,7 +181,8 @@ export default function Pedidos() {
     ['Este mes', boDate(0).slice(0, 8) + '01', boDate(0)],
   ];
   const nFilters = (game ? 1 : 0) + (from || to ? 1 : 0);
-  const shown = res.orders;
+  // Por entregar: el que mas espera va primero.
+  const shown = tab === 'PAGADO' && !res.more ? [...res.orders].reverse() : res.orders;
 
   return (
     <div className="space-y-4">
@@ -334,7 +335,7 @@ export default function Pedidos() {
         {shown.map((o) => {
           const st = ST[o.status] || ST.EXPIRADO;
           const working = busy === o.id;
-          const problema = o.status === 'PAGADO' && (o.discount === true ? ['error', 'incierto', 'devuelto', 'enviando'].includes(String(o.rels_status || '')) : /^(error|incierto|failed|partially|refunded)/.test(String(o.co_status || '')));
+          const problema = o.status === 'PAGADO' && (o.discount === true ? false : /^(error|incierto|failed|partially|refunded)/.test(String(o.co_status || '')));
           const isOpen = open === o.id;
           const auto = o.payment_mode === 'AUTOMATICO';
           return (
@@ -352,10 +353,8 @@ export default function Pedidos() {
                     <span>{ago(o.created_at)}</span>
                     {o.metodo && <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-white/80">{o.metodo}</span>}
                   </div>
-                  {o.discount === true && o.rels_status && (
-                    <div className={'mt-1.5 text-xs font-semibold ' + (problema ? 'text-red-300' : o.rels_status === 'entregado' ? 'text-emerald-300' : 'text-amber-200')}>
-                      Rels: {o.rels_status === 'awaiting_payment' ? 'esperando pago' : o.rels_status === 'enviando' ? 'enviando pedido' : o.rels_status === 'en_proceso' ? 'procesando entrega' : o.rels_status === 'entregado' ? 'entregado' : o.rels_status === 'devuelto' ? 'devuelto - revisar devolucion al cliente' : o.rels_status === 'incierto' ? 'respuesta incierta - consulta automatica pendiente' : o.rels_status === 'error' ? 'error de proveedor - requiere revision' : o.rels_status}
-                    </div>
+                  {o.discount === true && o.status === 'PAGADO' && (
+                    <div className="mt-1.5 text-xs font-semibold text-amber-300">Oferta por ID: entrégala a mano</div>
                   )}
                   {problema && o.discount !== true && (
                     <div className="mt-1.5 text-xs font-semibold text-red-300">
@@ -372,6 +371,27 @@ export default function Pedidos() {
                 </div>
                 <MdExpandMore className={'mt-0.5 shrink-0 text-xl text-white/40 transition-transform ' + (isOpen ? 'rotate-180' : '')} />
               </button>
+
+              {o.status === 'PAGADO' && !isOpen && (
+                <div className="grid grid-cols-2 gap-2 px-4 pb-3.5">
+                  <button
+                    onClick={() => copy('q' + o.id, o.player_id)}
+                    className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 text-sm font-semibold text-white active:scale-95"
+                  >
+                    {copied === 'q' + o.id ? <MdCheck /> : <MdContentCopy />}
+                    <span className="truncate font-mono">{copied === 'q' + o.id ? 'ID copiado' : o.player_id}</span>
+                  </button>
+                  <button
+                    disabled={working}
+                    onClick={() => {
+                      if (o.discount === true || window.confirm('¿Marcar ' + o.code + ' como entregado?')) change(o, 'ENTREGADO');
+                    }}
+                    className="min-h-[44px] rounded-xl bg-emerald-400 px-3 text-sm font-bold text-black disabled:opacity-50"
+                  >
+                    {working ? 'Guardando…' : 'Marcar entregado'}
+                  </button>
+                </div>
+              )}
 
               {isOpen && (
                 <div className="space-y-3 border-t border-cyan-400/15 bg-[#09192E]/70 px-4 pb-4 pt-4 md:px-5">
@@ -418,7 +438,7 @@ export default function Pedidos() {
                     <div className="grid grid-cols-2 gap-2">
                       {auto && (
                         <p className="col-span-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2.5 text-xs leading-relaxed text-amber-300">
-                          {o.discount === true ? 'El pago confirmado envia el pedido a Rels Store y descuenta su costo del saldo del proveedor.' : 'Al confirmar, la recarga se pide sola a CentralOne si el paquete esta conectado. No lo toques si ya la entregaste a mano.'}
+                          {o.discount === true ? 'Es una oferta por ID: después de confirmar el pago tienes que entregarla a mano.' : 'Al confirmar, la recarga se pide sola a CentralOne si el paquete esta conectado. No lo toques si ya la entregaste a mano.'}
                         </p>
                       )}
                       <button
