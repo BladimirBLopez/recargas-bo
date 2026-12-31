@@ -84,7 +84,7 @@ export default function GameCard({ game, big = false }) {
       transition={{ duration: 0.3 }}
     >
       <Link
-        href={`/juego/${game.slug}`}
+        href={game.href || `/juego/${game.slug}`}
         className={`${cls} hover:border-yellow-300/60 hover:shadow-[0_10px_30px_-8px_rgb(var(--accent)/0.6)] active:border-yellow-300/80 active:shadow-[0_10px_30px_-8px_rgb(var(--accent)/0.6)]`}
       >
         {body}

@@ -257,7 +257,6 @@ export async function PATCH(req) {
       }
       if (!Number.isInteger(valid) || valid < 1 || valid > 168) return json({ error: 'vigencia_invalida' }, 400);
       if (enabled && !cur.enabled) {
-        if (!String(process.env.RELS_API_KEY || '').trim()) return json({ error: 'rels_no_configurada' }, 409);
         const n = (await q`SELECT count(*)::int AS n FROM ff_discount_prices WHERE active = true`)[0]?.n || 0;
         if (!n) return json({ error: 'sin_precios_activos' }, 409);
       }

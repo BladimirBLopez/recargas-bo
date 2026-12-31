@@ -209,6 +209,13 @@ export async function PATCH(req) {
         AND (
           ${status}::text = 'rechazado'
           OR (
+            NOT EXISTS (
+              SELECT 1 FROM orders pc
+              WHERE pc.game_slug = 'free-fire' AND pc.player_id = r.player_id
+                AND (pc.status IN ('PAGADO', 'ENTREGADO')
+                  OR (pc.status = 'PENDIENTE' AND pc.discount = true))
+            )
+            AND
             EXISTS (
               SELECT 1
               FROM ff_discount_config c

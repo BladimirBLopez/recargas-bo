@@ -13,7 +13,6 @@ import { motion } from 'framer-motion';
 import OrderPay from '@/components/OrderPay';
 import { useCripto, aceptaCripto } from '@/components/useCripto';
 import GameImg from '@/components/GameImg';
-import FFDiscountOffer from '@/components/FFDiscountOffer';
 import styles from './CheckoutPackages.module.css';
 
 const inputCls =
@@ -507,17 +506,6 @@ export default function Checkout({ game }) {
               </div>
             </div>
             <div className={styles.fragmentHeroMark} aria-hidden="true"><MdAutoAwesome size={21} /></div>
-          </div>
-        )}
-
-        {isFF && idReady && (
-          <div className={discTab ? 'mb-4' : 'hidden'}>
-            <FFDiscountOffer
-              playerId={id}
-              nickname={verif?.state === 'ok' ? verif.nickname : ''}
-              onAvailable={setDiscAvail}
-              onOrder={setOrder}
-            />
           </div>
         )}
 

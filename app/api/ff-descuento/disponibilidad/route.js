@@ -105,6 +105,12 @@ export async function POST(req) {
                 'ENTREGADO'
               )
           )
+          AND NOT EXISTS (
+            SELECT 1 FROM orders pc
+            WHERE pc.game_slug = 'free-fire' AND pc.player_id = ${playerId}
+              AND (pc.status IN ('PAGADO', 'ENTREGADO')
+                OR (pc.status = 'PENDIENTE' AND pc.discount = true))
+          )
         ) AS eligible
       FROM ff_discount_prices p
       WHERE (p.active = true OR ${preview}::boolean)

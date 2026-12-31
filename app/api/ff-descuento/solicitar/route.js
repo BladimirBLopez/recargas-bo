@@ -133,6 +133,31 @@ export async function POST(req) {
       }, 409);
     }
 
+    // Solo primera compra y una sola solicitud activa por ID.
+    const previa = await q`
+      SELECT 1 WHERE EXISTS (
+        SELECT 1 FROM orders pc
+        WHERE pc.game_slug = 'free-fire' AND pc.player_id = ${playerId}
+          AND (pc.status IN ('PAGADO', 'ENTREGADO')
+            OR (pc.status = 'PENDIENTE' AND pc.discount = true))
+      )`;
+
+    if (previa.length) {
+      return json({ error: 'beneficio_no_disponible' }, 409);
+    }
+
+    const activa = await q`
+      SELECT 1 FROM ff_discount_requests
+      WHERE player_id = ${playerId}
+        AND status IN ('pendiente', 'aprobado')
+        AND order_id IS NULL
+        AND expires_at > now()
+      LIMIT 1`;
+
+    if (activa.length) {
+      return json({ error: 'solicitud_existente' }, 409);
+    }
+
     const existing = await q`
       SELECT 1 FROM ff_discount_requests
       WHERE player_id = ${playerId}
