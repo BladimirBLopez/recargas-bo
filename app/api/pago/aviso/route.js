@@ -77,7 +77,7 @@ export async function POST(req) {
           try {
             const { purchaseDiscountOrder } = await import('../../../../lib/rels.js');
             const fulfillment = await purchaseDiscountOrder(o.code);
-            if (!fulfillment.ok) await telegram('AVISO: PAGO RECIBIDO, ENTREGA Rels PENDIENTE\n' + o.code + '\nEstado: ' + fulfillment.reason + '\nRevisar en ' + origin + '/admin/pedidos');
+            if (!fulfillment.ok) await telegram(fulfillment.aviso || 'AVISO: PAGO RECIBIDO, ENTREGA Rels PENDIENTE\n' + o.code + '\nEstado: ' + fulfillment.reason + '\nRevisar en ' + origin + '/admin/pedidos');
           } catch (e) {
             console.error('rels fulfillment error', e?.code || '');
             await telegram('ALERTA: PAGO RECIBIDO, ENTREGA Rels PENDIENTE\n' + o.code + '\nRevisar en ' + origin + '/admin/pedidos');

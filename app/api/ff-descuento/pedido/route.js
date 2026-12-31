@@ -3,7 +3,6 @@ import { sql } from '../../../../lib/db.js';
 import { limited } from '../../../../lib/ratelimit.js';
 import { readOfferToken } from '../../../../lib/ff-offer-token.js';
 import { ffDiscountOpen } from '../../../../lib/ff-discount-hours.js';
-import { testPurchase } from '../../../../lib/rels.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -49,22 +48,6 @@ export async function POST(req) {
     const pack = packs[0];
     if (!pack || Number(pack.price) !== Number(offer.storePrice)) {
       return json({ error: 'precio_actualizado' }, 409);
-    }
-
-    // Rels documents prueba=true as a full validation without charging or saving an order.
-    const dryRun = await testPurchase({
-      productId: offer.productId,
-      playerId,
-      reference: 'PREVIEW-' + crypto.randomBytes(8).toString('hex').toUpperCase(),
-      expectedPrice: Number(offer.providerPrice),
-    });
-    if (!dryRun.ok) {
-      const status = dryRun.code === 'INSUFFICIENT_FUNDS' ? 409
-        : dryRun.code === 'PRICE_CHANGED' ? 409
-          : dryRun.code === 'INVALID_PLAYER_ID' ? 400
-            : dryRun.code === 'PRODUCT_UNAVAILABLE' ? 409
-              : dryRun.status >= 500 ? 503 : 409;
-      return json({ error: dryRun.code || 'rels_validacion_fallida' }, status);
     }
 
     for (let attempt = 0; attempt < 3; attempt++) {

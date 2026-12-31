@@ -374,6 +374,17 @@ export default function Pedidos() {
 
               {o.status === 'PAGADO' && !isOpen && (
                 <div className="grid grid-cols-2 gap-2 px-4 pb-3.5">
+                  {o.discount === true && (
+                    <a
+                      href="https://app.relsstore.pe/tienda/free-fire-latam"
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => copy('q' + o.id, o.player_id)}
+                      className="col-span-2 flex min-h-[48px] items-center justify-center rounded-xl bg-gradient-to-r from-yellow-300 to-orange-400 px-3 text-sm font-bold text-black"
+                    >
+                      Copiar ID y comprar en Rels
+                    </a>
+                  )}
                   <button
                     onClick={() => copy('q' + o.id, o.player_id)}
                     className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 text-sm font-semibold text-white active:scale-95"

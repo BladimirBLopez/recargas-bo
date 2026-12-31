@@ -177,16 +177,16 @@ export default function FFDiscountOffer({
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.ok || !result.order) {
         const errors = {
-          promocion_inactiva: 'La promoci?n ya no est? disponible.',
+          promocion_inactiva: 'La promoción ya no está disponible.',
           fuera_horario: 'El horario de la promoción ya cerró. Vuelve a consultar más tarde.',
-          beneficio_no_disponible: 'Este ID ya tiene un pedido pendiente o ya us? el beneficio para ese paquete.',
-          oferta_vencida: 'La oferta venci?. Vuelve a consultarla antes de continuar.',
-          precio_actualizado: 'El precio cambi?. Actualiza las ofertas y vuelve a elegir.',
+          beneficio_no_disponible: 'Este ID ya tiene un pedido pendiente o ya usó el beneficio para ese paquete.',
+          oferta_vencida: 'La oferta venció. Vuelve a consultarla antes de continuar.',
+          precio_actualizado: 'El precio cambió. Actualiza las ofertas y vuelve a elegir.',
           INSUFFICIENT_FUNDS: 'El proveedor no tiene saldo suficiente; no se cobr? al cliente.',
           PRICE_CHANGED: 'El costo del proveedor cambi?. Actualiza las ofertas e int?ntalo de nuevo.',
           INVALID_PLAYER_ID: 'Rels no valid? el ID del jugador.',
           PRODUCT_UNAVAILABLE: 'Este producto no est? disponible en Rels.',
-          limite: 'Demasiados intentos. Intenta m?s tarde.',
+          limite: 'Demasiados intentos. Intenta más tarde.',
         };
         setMessage(errors[result.error] || 'No se pudo preparar el pedido.');
         return;
@@ -194,7 +194,7 @@ export default function FFDiscountOffer({
       setSelected('');
       if (typeof onOrder === 'function') onOrder(result.order);
     } catch {
-      setMessage('Sin conexi?n. No se pudo preparar el pedido.');
+      setMessage('Sin conexión. No se pudo preparar el pedido.');
     } finally {
       setBusy(false);
     }
