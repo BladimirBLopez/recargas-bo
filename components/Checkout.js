@@ -2,7 +2,6 @@
 import { useState, useEffect } from 'react';
 import {
   MdQrCode2,
-  MdAccountBalanceWallet,
   MdChevronRight,
   MdKeyboardArrowDown,
   MdDescription,
@@ -428,13 +427,9 @@ export default function Checkout({ game }) {
               <p className="mt-1">Esta recarga es solo para cuentas de Call of Duty Mobile versión India. Si tu cuenta es de otra versión, la recarga no llegará y no se puede revertir.</p>
             </div>
           )}
-          {!(showCard && isML) && !softUnverified && (
+          {!showCard && !softUnverified && (
             <p className="text-xs text-white/50">
-              {game.kind === 'tarjeta'
-                ? showCard
-                  ? 'Revisa bien tu usuario antes de continuar.'
-                  : 'Revisa bien tu usuario de Roblox. La entrega de la tarjeta se coordina por WhatsApp.'
-                : `Revisa bien tu ID${isML ? ' y Zona' : ''}: si te equivocas, la recarga va a otra cuenta y no se puede revertir.`}
+              {game.kind === 'tarjeta' ? 'Revisa bien tu usuario de Roblox. La entrega de la tarjeta se coordina por WhatsApp.' : `Revisa bien tu ID${isML ? ' y Zona' : ''}: si te equivocas, la recarga va a otra cuenta y no se puede revertir.`}
             </p>
           )}
         </div>
@@ -692,21 +687,12 @@ export default function Checkout({ game }) {
           {cripto?.activo && pkg && !criptoOk && (
             <p className="px-1 text-xs text-white/50">El pago con USDT está disponible en recargas desde Bs {cripto.minBs}.</p>
           )}
-          <div className="flex items-center gap-3 rounded-2xl border-2 border-white/10 bg-zinc-950 p-4 opacity-50">
-            <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/10">
-              <MdAccountBalanceWallet size={24} />
-            </span>
-            <span className="flex-1">
-              <span className="block font-display text-lg font-bold uppercase">Saldo</span>
-              <span className="block text-sm text-white/60">Próximamente</span>
-            </span>
-          </div>
         </div>
         {err && <p className="mt-3 text-sm text-red-400">{err}</p>}
       </Step>
 
       <section>
-        <h2 className="mb-3 font-display text-xl font-extrabold uppercase italic">Información</h2>
+        <h2 className="mb-3 font-display text-xl font-extrabold uppercase italic">Ayuda</h2>
         <div className="rounded-3xl border border-white/10 bg-zinc-950/80">
           <Acc icon={MdDescription} title={`Sobre ${game.name}`}>
             <p>
@@ -715,30 +701,19 @@ export default function Checkout({ game }) {
                 : game.about || `Recarga ${game.name} en Bolivia usando solo tu ${game.idLabel}.`}
             </p>
           </Acc>
-          <Acc icon={MdListAlt} title="Cómo comprar">
-            <p>1. Escribe tu {game.idLabel}.</p>
-            <p>2. Elige tu paquete.</p>
-            <p>3. Toca COMPRAR AHORA y paga el QR por el monto exacto.</p>
-            <p>4. Envía tu comprobante por WhatsApp.</p>
-            <p>5. {game.kind === 'tarjeta' ? 'Te enviamos tu código por WhatsApp apenas confirmemos el pago.' : 'Entregamos tu recarga apenas confirmemos el pago.'}</p>
-          </Acc>
-        </div>
-      </section>
-
-      <section>
-        <h2 className="mb-3 font-display text-xl font-extrabold uppercase italic">Preguntas frecuentes</h2>
-        <div className="rounded-3xl border border-white/10 bg-zinc-950/80">
-          <Acc title="¿Dónde encuentro mi ID?">
+          <Acc icon={MdListAlt} title="¿Dónde encuentro mi ID?">
             <p>
               {isML
                 ? (game.idHelp || 'Toca tu avatar arriba a la izquierda en el juego. Verás tu ID y, entre paréntesis, tu Zona (ej. 123456789 (1234)). Escribe cada número en su campo.')
-                : game.slug === 'roblox'
+                : isRbx
                 ? (game.idHelp || 'Es tu nombre de usuario de Roblox (no el nombre visible). Lo ves en tu perfil.')
                 : (game.idHelp || 'Abre el juego y entra a tu perfil: ahí aparece tu ID. Cópialo para no equivocarte.')}
             </p>
+            <p>Nunca te pediremos tu contraseña.</p>
           </Acc>
-          <Acc title="¿Necesitan mi contraseña?">
-            <p>No. Solo necesitamos tu {needsZone ? 'ID y Zona' : game.slug === 'roblox' ? 'usuario' : 'ID'}. Nunca te pediremos tu contraseña.</p>
+          <Acc icon={MdQrCode2} title="¿Cómo pago y recibo?">
+            <p>Paga el monto exacto y espera en la misma pantalla: la confirmación aparece sola. Si tarda, podrás enviar tu comprobante por WhatsApp.</p>
+            {game.kind === 'tarjeta' && <p>Tu código se envía por WhatsApp.</p>}
           </Acc>
         </div>
       </section>

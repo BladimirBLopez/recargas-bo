@@ -5,7 +5,7 @@ import { getSettings } from '@/lib/settings';
 export const metadata = { title: `Ayuda | ${SITE_NAME}` };
 
 const FAQ = [
-  ['¿Cómo compro?', 'Elige tu juego, escribe tu ID, selecciona el paquete y toca COMPRAR AHORA. Luego paga el QR por el monto exacto y envía tu comprobante por WhatsApp.'],
+  ['¿Cómo compro?', 'Elige tu juego, escribe tu ID, selecciona el paquete y toca COMPRAR AHORA. Luego paga el QR por el monto exacto y espera en esa pantalla: la confirmación aparece sola. Si tarda, podrás enviar tu comprobante por WhatsApp.'],
   ['¿Cuánto tarda la entrega?', 'Entregamos en pocos minutos después de confirmar tu pago.'],
   ['¿Necesitan mi contraseña?', 'No. Solo usamos tu ID. Nunca te pediremos tu contraseña.'],
   ['¿Dónde encuentro mi ID?', 'Abre el juego y entra a tu perfil: ahí aparece tu ID. Cópialo para no equivocarte.'],
